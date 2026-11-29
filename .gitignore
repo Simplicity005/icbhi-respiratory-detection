@@ -11,6 +11,7 @@ env/
 
 # Raw dataset folder
 ICBHI_final_database/
+data/external/
 
 # Audio binaries (keep raw audio external or in data/raw without committing large binaries)
 *.wav
