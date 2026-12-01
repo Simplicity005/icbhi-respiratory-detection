@@ -7,7 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-RAW_AUDIO = REPO.parent / "ICBHI_final_database" / "ICBHI_final_database"
+RAW_AUDIO = REPO / "ICBHI_final_database"
 LABELS = ("COPD", "Healthy", "URTI")
 SEED = 42
 MANIFEST = HERE / "recordings.csv"

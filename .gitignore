@@ -9,12 +9,12 @@ venv/
 env/
 .venv/
 
-# Raw dataset folder
-ICBHI_final_database/
+# Other external datasets
 data/external/
 
-# Audio binaries (keep raw audio external or in data/raw without committing large binaries)
+# Only the bundled ICBHI recordings are tracked with Git LFS.
 *.wav
+!/ICBHI_final_database/*.wav
 *.mp3
 *.zip
 *.tar.gz

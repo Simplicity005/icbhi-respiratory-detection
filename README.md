@@ -31,7 +31,20 @@ The three models ask what information the recording needs to retain. The Random 
 
 ## Project data
 
-- The extracted audio and breath annotations are in the sibling directory `../ICBHI_final_database/ICBHI_final_database/`.
+- [ICBHI_final_database](ICBHI_final_database/) contains 920 WAV recordings (2.18 GB) and their 920 breath-cycle annotation files. The WAVs use Git LFS.
 - [Metadata](data/metadata/) contains the official labels, split, demographics, and filename corrections.
 - [Processed tables](data/processed/) contain the existing patient, recording, and cycle summaries and segmentation metadata.
 - [Scripts](scripts/), [notebooks](notebooks/), and [figures](reports/figures/) contain the existing exploration and preprocessing work.
+
+### Clone with the audio
+
+Install [Git LFS](https://git-lfs.com/), then run:
+
+```sh
+git lfs install
+git clone https://github.com/Simplicity005/icbhi-respiratory-detection.git
+```
+
+Cloning downloads the recordings automatically. For an existing checkout, run `git pull` followed by `git lfs pull` in the repository.
+
+The organizers make the ICBHI 2017 Respiratory Sound Database available for research. When publishing work using the recordings, cite Rocha et al. (2019), *An open access database for the evaluation of respiratory sound classification algorithms*. [Official database](https://bhichallenge.med.auth.gr/) · [Dataset paper](https://doi.org/10.1088/1361-6579/ab03ea)

@@ -31,7 +31,7 @@ The team comparison can import the [CQCC predictions](results/cqcc_predictions.c
 
 ## Reproduce the runs
 
-Run these PowerShell commands from `experiments/cnn_2d` using Python 3.12. The default audio directory is `../ICBHI_final_database/ICBHI_final_database/` relative to the **repository root**. If the WAVs are elsewhere, pass `--audio-dir <directory>` to both cohort and feature extraction commands.
+Run these PowerShell commands from `experiments/cnn_2d` using Python 3.12. The default audio directory is `ICBHI_final_database/` at the repository root. A Git LFS clone downloads the WAVs. If your audio is elsewhere, pass `--audio-dir <directory>` to both cohort and feature extraction commands.
 
 ```powershell
 py -3.12 -m venv .venv
