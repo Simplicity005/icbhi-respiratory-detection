@@ -1,0 +1,100 @@
+"""Train one feature representation and select a checkpoint by validation macro-F1."""
+
+import argparse
+import csv
+from collections import Counter
+
+import numpy as np
+import torch
+from sklearn.metrics import f1_score
+from torch import nn
+from torch.utils.data import DataLoader, WeightedRandomSampler
+
+from cohort import HERE, LABELS, SEED, read_manifest
+from features import CACHE
+from model import RecordingCNN, collate, feature_stats, windows
+
+RESULTS = HERE / "results"
+BATCH_SIZE = 12
+
+
+def read_matrices(rows, feature):
+    matrices = []
+    for row in rows:
+        with np.load(CACHE / (row["recording_name"] + ".npz")) as data:
+            matrices.append(data[feature])
+    return matrices
+
+
+def dataset(rows, matrices, mean, std):
+    return [(*windows(x, mean, std), LABELS.index(r["diagnosis"])) for r, x in zip(rows, matrices, strict=True)]
+
+
+def predict(model, examples):
+    model.eval()
+    predicted = []
+    with torch.inference_mode():
+        for patches, weights, owner, y in DataLoader(examples, batch_size=BATCH_SIZE, collate_fn=collate):
+            predicted.extend(model(patches, weights, owner, len(y)).argmax(1).tolist())
+    return predicted
+
+
+def train(feature):
+    torch.manual_seed(SEED)
+    torch.set_num_threads(3)
+    torch.use_deterministic_algorithms(True)
+    rows = read_manifest()
+    training = [r for r in rows if r["partition"] == "train"]
+    validation = [r for r in rows if r["partition"] == "validation"]
+    matrices = read_matrices(training, feature)
+    mean, std = feature_stats(matrices)
+    train_set = dataset(training, matrices, mean, std)
+    val_set = dataset(validation, read_matrices(validation, feature), mean, std)
+
+    # Give each diagnosis equal sampling mass, then each patient within a diagnosis.
+    recordings_per_patient = Counter(r["patient_id"] for r in training)
+    patients_per_label = Counter(label for label, _ in {(r["diagnosis"], r["patient_id"]) for r in training})
+    weights = [1 / (patients_per_label[r["diagnosis"]] * recordings_per_patient[r["patient_id"]])
+               for r in training]
+    sampler = WeightedRandomSampler(weights, len(training), generator=torch.Generator().manual_seed(SEED))
+    loader = DataLoader(train_set, batch_size=BATCH_SIZE, sampler=sampler, collate_fn=collate)
+    model = RecordingCNN(len(LABELS))
+    optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.001)
+    loss_fn = nn.CrossEntropyLoss()
+    val_targets = [item[-1] for item in val_set]
+    best_f1, best_epoch = -1, 0
+    RESULTS.mkdir(exist_ok=True)
+    checkpoint = RESULTS / f"{feature}_model.pt"
+    with (RESULTS / f"{feature}_history.csv").open("w", newline="") as log:
+        writer = csv.writer(log, lineterminator="\n")
+        writer.writerow(["epoch", "train_loss", "validation_macro_f1"])
+        for epoch in range(1, 26):
+            model.train()
+            total_loss = 0
+            for patches, window_weights, owner, labels in loader:
+                optimizer.zero_grad()
+                logits = model(patches, window_weights, owner, len(labels))
+                loss = loss_fn(logits, labels)
+                loss.backward()
+                optimizer.step()
+                total_loss += loss.item() * len(labels)
+            score = f1_score(val_targets, predict(model, val_set), average="macro",
+                             labels=list(range(len(LABELS))), zero_division=0)
+            writer.writerow([epoch, total_loss / len(training), score])
+            log.flush()
+            print(f"{feature} epoch {epoch:2d} | validation macro-F1 {score:.4f}", flush=True)
+            if score > best_f1:
+                best_f1, best_epoch = score, epoch
+                state = dict(model=model.state_dict(), mean=mean, std=std, labels=list(LABELS),
+                             feature=feature, epoch=epoch, validation_macro_f1=float(score))
+                tmp = checkpoint.with_suffix(".tmp")
+                torch.save(state, tmp)
+                tmp.replace(checkpoint)
+            if epoch - best_epoch >= 6:
+                break
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("feature", choices=["cqcc", "mfcc"])
+    train(parser.parse_args().feature)

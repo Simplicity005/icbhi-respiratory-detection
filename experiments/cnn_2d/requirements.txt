@@ -5,4 +5,4 @@ numpy==2.2.6
 scipy==1.15.3
 scikit-learn==1.6.1
 soundfile==0.13.1
-soxr==1.0.0
+soxr==1.2.0
