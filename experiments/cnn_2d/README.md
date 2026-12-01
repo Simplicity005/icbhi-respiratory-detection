@@ -8,13 +8,39 @@ This experiment predicts **COPD**, **Healthy**, or **URTI** from a single lung r
 2. **Training-side experiment — reduce repeated sampling of minority patients.** The fitting cohort contained 31 COPD, 10 Healthy, and 8 URTI patients. For MFCC we changed each diagnosis's sampling probability to be proportional to the square root of its patient count. The expected shares became approximately 48% COPD, 27% Healthy, and 25% URTI. Within each diagnosis, every patient still contributed equal expected weight regardless of recording count. We compared the two samplers for seven epochs per fit, using three identical patient-stratified folds (seed 42) within the 341 training recordings from 49 patients. Pooled out-of-fold macro-F1 rose from 0.3733 to 0.6131. Healthy recall fell from 8/15 to 6/15 while URTI recall rose from 8/13 to 9/13.
 3. **Updated MFCC model — retrain and evaluate.** We adopted square-root sampling and retrained on the original 341 training recordings using the same features, architecture, optimizer, and validation rule as the initial run. Epoch 12 had the highest validation macro-F1 (0.5814). That checkpoint scored **0.5186 on the official test set** and **0.5194 on the unseen-patient subset**. The 0.6131 above comes from the training-side folds. The official test set had already been evaluated during the initial experiment, so this is a comparison on the same benchmark.
 
+## Follow-up MFCC experiments
+
+We used the square-root sampler and MFCC encoder from the updated model as the control. Before scoring the candidates on the official test set, we compared each change on the same three patient-stratified folds of the fitting cohort (341 recordings, 49 patients). Each fit used seed 42, seven epochs, training-fold normalization, and the same recording sampler and optimizer. The adoption rule required a gain in pooled macro-F1, wins on at least two folds, and no loss of pooled URTI precision or recall. These are exploratory comparisons from one seed.
+
+| Training-fold result | Fold 1 F1 | Fold 2 F1 | Fold 3 F1 | Pooled macro-F1 | URTI precision | URTI recall |
+|---|---:|---:|---:|---:|---:|---:|
+| Current duration-weighted mean | 0.7825 | 0.5319 | 0.4927 | 0.6131 | 9/24 | 9/13 |
+| Learned attention | 0.7589 | 0.5516 | 0.4927 | 0.6182 | 9/23 | 9/13 |
+| Mean + breath supervision | 0.7892 | 0.5155 | 0.4076 | 0.5944 | 9/26 | 9/13 |
+
+1. **Attention pooling.** We gave each window a learned score using a 16-unit tanh layer. Within each recording, a softmax combines that score with the log duration weight. Zero-initializing the final attention layer starts the model at the original duration-weighted mean. Attention won one fold, tied one, and lost one. The pooled gain amounted to one fewer URTI false alarm with the same nine correct detections. We carried the mean-pooling control into stage 2.
+2. **Breath-sound supervision.** We added a training-only head to the shared encoder. For each sampled recording, we randomly drew one annotated breath and used its two flags (crackle, wheeze). Only MFCC frames centered inside the breath interval entered this task. Training minimized recording diagnosis cross-entropy plus 0.25 times binary cross-entropy on the sound flags. Diagnosis inference still needs only a WAV. This candidate won one fold and scored lower overall. We retained the existing MFCC checkpoint as the team model.
+3. **Patient and stethoscope audit.** After fixing that decision, we evaluated separate full-training fits of both candidates, selecting checkpoints on the original 12 validation patients with the existing early-stopping rule. The table shows recording-level macro-F1. The official and unseen views reuse the team's benchmark.
+
+| Model | Selected epoch | Validation | Official test | Unseen patients | Meditron only, official test | Correct on official test (COPD / Healthy / URTI) |
+|---|---:|---:|---:|---:|---:|---|
+| Current mean | 12 | 0.5814 | **0.5186** | 0.5194 | 0.4673 | 324/349 · 7/17 · 2/7 |
+| Attention | 16 | 0.6324 | 0.5009 | 0.5005 | 0.3850 | 338/349 · 6/17 · 1/7 |
+| Mean + breath supervision | 13 | 0.5983 | 0.4903 | 0.4898 | 0.4579 | 321/349 · 10/17 · 1/7 |
+
+![Macro-F1 for the three models on training folds, official test recordings and the Meditron subset.](results/figures/mfcc_trials.svg)
+
+All Healthy and URTI recordings used Meditron. Its official test subset contained 33 recordings from 20 patients, including nine COPD recordings. Each other test device had only COPD examples, so a three-class device-specific comparison is possible only on Meditron. The association between device and diagnosis limits what we can infer about the cause of errors.
+
+Patient weighting also changes the picture. Giving each of the 45 official test patients equal total weight produced macro-F1 of 0.5065 for mean pooling, 0.4876 for attention, and **0.5288 for breath supervision**. Breath supervision detected Healthy recordings from 8 of 14 Healthy patients (the control detected 7), but detected URTI in only 1 of 4 patients (the control detected 2). The [device audit](results/mfcc_trials/device_audit.csv) includes class counts, recall and precision for training folds, validation, official test and unseen test. The [patient audit](results/mfcc_trials/patient_audit.csv) gives prediction counts per person. The [trial outputs](results/mfcc_trials/) include fold predictions and separate candidate checkpoints.
+
 ## Results
 
 ![Macro-F1 on official and unseen-patient recordings for CQCC, MFCC, and an always-COPD baseline.](results/figures/macro_f1.svg)
 
 ![Official test recall by diagnosis. Updated MFCC identified seven Healthy and two URTI recordings. CQCC identified zero in both groups.](results/figures/diagnosis_recall.svg)
 
-The [validation curve](results/figures/validation.svg) shows how macro-F1 changed during training. The outlined points mark the selected checkpoints. To regenerate all three graphs from the saved metrics and histories, run `python plot_results.py` from this directory with Matplotlib installed.
+The [validation curve](results/figures/validation.svg) shows how macro-F1 changed during training. The outlined points mark the selected checkpoints. To regenerate the graphs from the saved results, run `python plot_results.py` from this directory with Matplotlib installed.
 
 | Test recordings | Features | Macro-F1 | COPD recall | Healthy recall | URTI recall |
 |---|---|---:|---:|---:|---:|
@@ -47,6 +73,21 @@ py -3.12 -m venv .venv
 To classify a single WAV with a saved checkpoint, run `.\.venv\Scripts\python evaluate.py mfcc --audio "path\to\recording.wav"`. Substitute `cqcc` to use the other model. This path reads the WAV directly and uses the normalization statistics stored with the selected checkpoint.
 
 Use `mfcc_equal` in place of `mfcc` in the training and evaluation commands to reproduce the original equal-class run under `results/mfcc_equal/`. The default `mfcc` argument selects the updated model and writes the standard team handoff files under `results/`.
+
+### Reproduce the follow-up experiments
+
+With the feature cache ready and the experiment virtual environment active, run the following commands in order. The two candidate fits and their prediction exports use separate directories. Add `--audio path/to/recording.wav` to either candidate evaluation command for single-recording inference.
+
+```sh
+python mfcc_trials.py mean
+python mfcc_trials.py attention
+python mfcc_trials.py attention --final-fit
+python mfcc_trials.py breath
+python mfcc_trials.py breath --final-fit
+python evaluate.py mfcc --trial attention
+python evaluate.py mfcc --trial breath
+python audit_trials.py
+```
 
 ## Handoff to the other model owners
 

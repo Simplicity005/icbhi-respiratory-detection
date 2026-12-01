@@ -96,13 +96,38 @@ def main():
     metrics = {f: json.loads((RESULTS / f"{f}_metrics.json").read_text()) for f in FEATURES}
     dest = RESULTS / "figures"
     dest.mkdir(exist_ok=True)
-    for name, figure in [("macro_f1", macro_f1_graph(metrics)), ("diagnosis_recall", recall_graph(metrics)),
-                         ("validation", validation_graph())]:
+    figures = [("macro_f1", macro_f1_graph(metrics)), ("diagnosis_recall", recall_graph(metrics)),
+               ("validation", validation_graph())]
+    audit = RESULTS / "mfcc_trials" / "device_audit.csv"
+    if audit.exists():
+        figures.append(("mfcc_trials", trial_graph(audit)))
+    for name, figure in figures:
         ax = figure.axes[0]
         ax.set_axisbelow(True)
         ax.grid(axis="y", color="#dce2e5", linewidth=0.7)
         figure.savefig(dest / f"{name}.svg", metadata={"Date": None})
         plt.close(figure)
+
+
+def trial_graph(audit):
+    with audit.open(newline="") as stream:
+        by_view = {(r["split"], r["device"], r["variant"]): float(r["macro_f1"])
+                   for r in csv.DictReader(stream) if r["macro_f1"]}
+    views = [("oof", "all"), ("official_test", "all"), ("official_test", "Meditron")]
+    fig, ax = plt.subplots(figsize=(9, 4.4), layout="constrained")
+    variants = [("mean", "Current mean pooling", "#086a84"), ("attention", "Attention", "#88461d"),
+                ("breath", "Breath supervision", "#79618c")]
+    for offset, (variant, label, color) in zip((-0.25, 0, 0.25), variants):
+        bars = ax.bar([i + offset for i in range(len(views))],
+                      [by_view[split, device, variant] for split, device in views],
+                      width=0.23, color=color, label=label)
+        ax.bar_label(bars, fmt="%.3f", padding=3)
+    ax.set_xticks(range(3), ["Training folds", "Official test", "Meditron test subset"])
+    ax.set_ylabel("Recording-level macro-F1")
+    ax.set_ylim(0, 0.82)
+    ax.set_title("MFCC architecture trials", loc="left")
+    ax.legend(ncols=3, loc="upper center")
+    return fig
 
 
 if __name__ == "__main__":
