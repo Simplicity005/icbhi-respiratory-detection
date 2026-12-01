@@ -11,6 +11,7 @@ from matplotlib.ticker import MaxNLocator, PercentFormatter
 
 RESULTS = Path(__file__).resolve().parent / "results"
 FEATURES = {"cqcc": "#88461d", "mfcc": "#086a84"}
+RUN_LABELS = {"cqcc": "CQCC (equal)", "mfcc": "MFCC (square root)"}
 VIEWS = {"official_test": "Official test", "unseen_patients": "Unseen patients"}
 
 
@@ -31,10 +32,10 @@ def macro_f1_graph(metrics):
             else:
                 scores.append(metrics[feature][view]["macro_f1"])
         bars = ax.bar([x + offset for x in positions], scores, width=0.21, color=color,
-                      label="Always predict COPD" if feature == "baseline" else feature.upper())
+                      label="Always predict COPD" if feature == "baseline" else RUN_LABELS[feature])
         ax.bar_label(bars, fmt="%.3f", padding=4)
     ax.set_xticks(list(positions), labels)
-    ax.set_ylim(0, 0.55)
+    ax.set_ylim(0, min(1.1, ax.get_ylim()[1] + 0.14))
     ax.set_ylabel("Macro-F1")
     ax.set_title("2D CNN performance by test group", loc="left")
     ax.legend(ncols=3, loc="upper center")
@@ -54,7 +55,7 @@ def recall_graph(metrics):
             shares.append(hits / support)
             fractions.append(f"{hits}/{support}")
         bars = ax.bar([i + offset for i in range(len(classes))], shares, width=0.33,
-                      color=color, label=feature.upper())
+                      color=color, label=RUN_LABELS[feature])
         ax.bar_label(bars, labels=fractions, padding=5)
     ax.set_xticks(range(len(classes)), classes)
     ax.set_ylim(0, 1)
@@ -76,10 +77,10 @@ def validation_graph():
         best = scores.index(max(scores))
         ax.plot(epochs, scores, color=color, marker="o", markersize=4,
                 linestyle="-" if feature == "mfcc" else "--",
-                label=f"{feature.upper()} · best {scores[best]:.3f} at epoch {epochs[best]}")
+                label=f"{RUN_LABELS[feature]} · best {scores[best]:.3f} at epoch {epochs[best]}")
         ax.plot(epochs[best], scores[best], marker="o", markersize=10,
                 markerfacecolor="white", markeredgewidth=2, color=color)
-    ax.set_ylim(bottom=0, top=0.65)
+    ax.set_ylim(bottom=0)
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.set_xlabel("Training epoch")
     ax.set_ylabel("Validation macro-F1")

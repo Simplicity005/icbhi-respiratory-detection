@@ -203,8 +203,8 @@ z
    <g id="patch_6">
     <path d="M 146.383342 287.998041 
 L 206.400148 287.998041 
-L 206.400148 83.212246 
-L 146.383342 83.212246 
+L 206.400148 45.842575 
+L 146.383342 45.842575 
 z
 " clip-path="url(#pf1c3fac913)" style="fill: #086a84"/>
    </g>
@@ -219,8 +219,8 @@ z
    <g id="patch_8">
     <path d="M 510.121559 287.998041 
 L 570.138365 287.998041 
-L 570.138365 250.735141 
-L 510.121559 250.735141 
+L 570.138365 213.472241 
+L 510.121559 213.472241 
 z
 " clip-path="url(#pf1c3fac913)" style="fill: #086a84"/>
    </g>
@@ -244,39 +244,39 @@ L 594.59976 287.998041
     <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="474.657083" y="280.355463" transform="rotate(-0 474.657083 280.355463)">0/7</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="176.391745" y="75.569668" transform="rotate(-0 176.391745 75.569668)">274/349</text>
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="176.391745" y="38.199997" transform="rotate(-0 176.391745 38.199997)">324/349</text>
    </g>
    <g id="text_16">
     <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="358.260854" y="172.950633" transform="rotate(-0 358.260854 172.950633)">7/17</text>
    </g>
    <g id="text_17">
-    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="540.129962" y="243.092563" transform="rotate(-0 540.129962 243.092563)">1/7</text>
+    <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="540.129962" y="205.829663" transform="rotate(-0 540.129962 205.829663)">2/7</text>
    </g>
    <g id="text_18">
     <text style="font-weight: 700; font-size: 16px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="56.449068" y="15.15774" transform="rotate(-0 56.449068 15.15774)">Which diagnoses did the 2D CNN identify?</text>
    </g>
    <g id="legend_1">
     <g id="patch_11">
-     <path d="M 438.217572 45.416021 
-L 460.217572 45.416021 
-L 460.217572 37.716021 
-L 438.217572 37.716021 
+     <path d="M 320.515854 45.416021 
+L 342.515854 45.416021 
+L 342.515854 37.716021 
+L 320.515854 37.716021 
 z
 " style="fill: #88461d"/>
     </g>
     <g id="text_19">
-     <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="469.017572" y="45.416021" transform="rotate(-0 469.017572 45.416021)">CQCC</text>
+     <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="351.315854" y="45.416021" transform="rotate(-0 351.315854 45.416021)">CQCC (equal)</text>
     </g>
     <g id="patch_12">
-     <path d="M 522.719916 45.416021 
-L 544.719916 45.416021 
-L 544.719916 37.716021 
-L 522.719916 37.716021 
+     <path d="M 447.617416 45.416021 
+L 469.617416 45.416021 
+L 469.617416 37.716021 
+L 447.617416 37.716021 
 z
 " style="fill: #086a84"/>
     </g>
     <g id="text_20">
-     <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="553.519916" y="45.416021" transform="rotate(-0 553.519916 45.416021)">MFCC</text>
+     <text style="font-size: 11px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="478.417416" y="45.416021" transform="rotate(-0 478.417416 45.416021)">MFCC (square root)</text>
     </g>
    </g>
   </g>
