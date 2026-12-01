@@ -1,0 +1,8 @@
+# Tested with CPython 3.12 on Windows (CPU).
+torch==2.5.1
+librosa==0.11.0
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.6.1
+soundfile==0.13.1
+soxr==1.0.0
