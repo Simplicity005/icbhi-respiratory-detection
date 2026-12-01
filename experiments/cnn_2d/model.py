@@ -37,7 +37,7 @@ def collate(recordings):
 
 
 class RecordingCNN(nn.Module):
-    def __init__(self, classes, *, attention=False):
+    def __init__(self, classes, *, attention=False, breath_supervision=False):
         super().__init__()
         self.encoder = nn.Sequential(
             nn.Conv2d(1, 12, 3, padding=1), nn.GroupNorm(3, 12), nn.ReLU(), nn.MaxPool2d(2),
@@ -53,8 +53,12 @@ class RecordingCNN(nn.Module):
                 self.attention = nn.Sequential(nn.Linear(128, 16), nn.Tanh(), nn.Linear(16, 1))
                 nn.init.zeros_(self.attention[-1].weight)
                 nn.init.zeros_(self.attention[-1].bias)
+        self.sound_head = None
+        if breath_supervision:
+            with torch.random.fork_rng(devices=[]):
+                self.sound_head = nn.Linear(128, 2)
 
-    def forward(self, patches, weights, owner, recording_count):
+    def pooled_embedding(self, patches, weights, owner, recording_count):
         embeddings = self.encoder(patches)
         if self.attention is not None:
             scores = self.attention(embeddings).flatten() + weights.log()
@@ -66,4 +70,7 @@ class RecordingCNN(nn.Module):
             weights = mass / totals[owner]
         pooled = embeddings.new_zeros((recording_count, embeddings.shape[1]))
         pooled.index_add_(0, owner, embeddings * weights[:, None])
-        return self.classifier(pooled)
+        return pooled
+
+    def forward(self, patches, weights, owner, recording_count):
+        return self.classifier(self.pooled_embedding(patches, weights, owner, recording_count))

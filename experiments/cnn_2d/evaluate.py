@@ -34,13 +34,20 @@ def score(rows):
     }
 
 
-def evaluate(run, audio=None):
+def evaluate(run, audio=None, trial=None):
     feature, _, output = run_settings(run)
+    if trial is not None:
+        if run != "mfcc" or trial not in ("attention", "breath"):
+            raise ValueError("Architecture trials use the square-root MFCC run.")
+        output = output / "mfcc_trials" / trial
     torch.set_num_threads(3)
     checkpoint = torch.load(output / f"{feature}_model.pt", map_location="cpu", weights_only=True)
     if checkpoint["feature"] != feature or checkpoint["labels"] != list(LABELS):
         raise ValueError("Checkpoint feature or label order differs from the experiment.")
-    model = RecordingCNN(len(LABELS))
+    variant = checkpoint.get("variant")
+    if variant != trial:
+        raise ValueError("Checkpoint architecture differs from the requested trial.")
+    model = RecordingCNN(len(LABELS), attention=variant == "attention", breath_supervision=variant == "breath")
     model.load_state_dict(checkpoint["model"])
     mean, std = checkpoint["mean"], checkpoint["std"]
     if audio is not None:
@@ -74,6 +81,7 @@ def evaluate(run, audio=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", choices=RUNS)
+    parser.add_argument("--trial", choices=["attention", "breath"])
     parser.add_argument("--audio", type=Path, help="Predict one WAV instead of scoring the test set.")
     args = parser.parse_args()
-    evaluate(args.run, args.audio)
+    evaluate(args.run, args.audio, args.trial)

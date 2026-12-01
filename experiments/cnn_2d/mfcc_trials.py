@@ -8,11 +8,12 @@ from sklearn.metrics import f1_score, precision_score, recall_score
 from sklearn.model_selection import StratifiedKFold
 
 from cohort import LABELS, SEED, read_manifest
+from breath_task import BreathCollator, annotated_breaths, breath_loss
 from model import RecordingCNN, feature_stats
 from train import RESULTS, dataset, predict, read_matrices, train_epoch, training_loader
 
 TRIALS = RESULTS / "mfcc_trials"
-VARIANTS = ("mean", "attention")
+VARIANTS = ("mean", "attention", "breath")
 
 
 def write_rows(path, rows):
@@ -45,12 +46,18 @@ def fit_variant(variant, training, validation, *, fold):
     mean, std = feature_stats(matrices)
     fit_set = dataset(training, matrices, mean, std)
     val_set = dataset(validation, read_matrices(validation, "mfcc"), mean, std)
-    loader = training_loader(training, fit_set, 0.5)
-    net = RecordingCNN(len(LABELS), attention=variant == "attention")
+    auxiliary = None
+    if variant == "breath":
+        breaths = [annotated_breaths(r, x, mean, std) for r, x in zip(training, matrices, strict=True)]
+        loader = training_loader(training, list(zip(fit_set, breaths)), 0.5, BreathCollator(SEED))
+        auxiliary = breath_loss
+    else:
+        loader = training_loader(training, fit_set, 0.5)
+    net = RecordingCNN(len(LABELS), attention=variant == "attention", breath_supervision=variant == "breath")
     optimizer = torch.optim.AdamW(net.parameters(), lr=0.001, weight_decay=0.001)
     if fold:
         for _ in range(7):
-            train_epoch(net, optimizer, loader)
+            train_epoch(net, optimizer, loader, auxiliary)
         return predictions(validation, predict(net, val_set), fold)
 
     directory = TRIALS / variant
@@ -58,7 +65,7 @@ def fit_variant(variant, training, validation, *, fold):
     history = []
     best_score, best_epoch = -1, 0
     for epoch in range(1, 26):
-        loss = train_epoch(net, optimizer, loader)
+        loss = train_epoch(net, optimizer, loader, auxiliary)
         rows = predictions(validation, predict(net, val_set), fold)
         score = measures(rows)["macro_f1"]
         history.append(dict(epoch=epoch, train_loss=loss, validation_macro_f1=score))

@@ -61,13 +61,16 @@ def training_loader(training, train_set, exponent, collate_fn=collate):
     return DataLoader(train_set, batch_size=BATCH_SIZE, sampler=sampler, collate_fn=collate_fn)
 
 
-def train_epoch(model, optimizer, loader):
+def train_epoch(model, optimizer, loader, auxiliary_loss=None):
     model.train()
     total_loss = 0
-    for patches, window_weights, owner, labels in loader:
+    for batch in loader:
+        patches, window_weights, owner, labels = batch[:4]
         optimizer.zero_grad()
         logits = model(patches, window_weights, owner, len(labels))
         loss = nn.functional.cross_entropy(logits, labels)
+        if auxiliary_loss is not None:
+            loss = loss + auxiliary_loss(model, batch[4])
         loss.backward()
         optimizer.step()
         total_loss += loss.item() * len(labels)
