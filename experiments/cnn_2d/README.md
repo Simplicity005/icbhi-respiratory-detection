@@ -6,6 +6,12 @@ This experiment predicts **COPD**, **Healthy**, or **URTI** from a single lung r
 
 MFCC produced the higher macro-F1 in this run. Both models used the same patient-grouped validation partition. The selected CQCC checkpoint came from epoch 5 (validation macro-F1 0.4924) and the MFCC checkpoint from epoch 7 (0.5128).
 
+![Macro-F1 on official and unseen-patient recordings for CQCC, MFCC, and an always-COPD baseline.](results/figures/macro_f1.svg)
+
+![Official test recall by diagnosis. MFCC identified seven Healthy recordings and one URTI recording. CQCC identified zero in both groups.](results/figures/diagnosis_recall.svg)
+
+The [validation curve](results/figures/validation.svg) shows how macro-F1 changed during training. The outlined points mark the selected checkpoints. To regenerate all three graphs from the saved metrics and histories, run `python plot_results.py` from this directory with Matplotlib installed.
+
 | Test recordings | Features | Macro-F1 | COPD recall | Healthy recall | URTI recall |
 |---|---|---:|---:|---:|---:|
 | Official, 373 recordings from 45 patients | CQCC | 0.2922 | 288/349 | 0/17 | 0/7 |
