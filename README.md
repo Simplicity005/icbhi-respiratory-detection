@@ -13,7 +13,13 @@ The project compares three models with two audio representations each: constant-
 | Person 3 | [2D CNN](experiments/cnn_2d/README.md) | Train a 2D CNN on CQCC matrices, then on MFCC matrices. |
 | All three | [Final comparison](comparison/README.md) | Check that the six runs cover the same test recordings, score them, and interpret the results together. |
 
-Keep model-specific code, notebooks, run settings, and predictions in the owner's directory. Use the shared data in place. The workspace READMEs describe planned work. Results are pending.
+Keep model-specific code, notebooks, run settings, and predictions in the owner's directory. Use the shared data in place.
+
+## How the project developed
+
+We began by labeling individual breaths as normal, crackle, wheeze, or both. A patient with COPD can have a normal-sounding breath, so the team changed the target to the patient's recorded diagnosis and the unit of prediction to a whole recording.
+
+The three models ask what information the recording needs to retain. The Random Forest summarizes each coefficient over time, the 1D CNN keeps the sequence, and the 2D CNN learns patterns across time and neighboring coefficients. The forest and 1D CNN READMEs lay out the experiments their owners will use to answer those questions. The 2D CNN has completed both feature runs and a follow-up on class imbalance. Changing how often each diagnosis appeared during MFCC training raised official-test macro-F1 from 0.4111 to 0.5186. [Team comparison and milestones](comparison/README.md)
 
 ## Shared experiment protocol
 
