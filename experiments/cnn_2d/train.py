@@ -16,6 +16,18 @@ from model import RecordingCNN, collate, feature_stats, windows
 
 RESULTS = HERE / "results"
 BATCH_SIZE = 12
+RUNS = ("cqcc", "mfcc", "mfcc_equal")
+
+
+def run_settings(run):
+    """Return the feature, class-weight exponent, and artifact directory."""
+    if run == "mfcc_equal":
+        return "mfcc", 1.0, RESULTS / "mfcc_equal"
+    if run == "mfcc":
+        return "mfcc", 0.5, RESULTS
+    if run == "cqcc":
+        return "cqcc", 1.0, RESULTS
+    raise ValueError(f"Unknown run: {run}")
 
 
 def read_matrices(rows, feature):
@@ -39,7 +51,8 @@ def predict(model, examples):
     return predicted
 
 
-def train(feature):
+def train(run):
+    feature, exponent, output = run_settings(run)
     torch.manual_seed(SEED)
     torch.set_num_threads(3)
     torch.use_deterministic_algorithms(True)
@@ -51,10 +64,10 @@ def train(feature):
     train_set = dataset(training, matrices, mean, std)
     val_set = dataset(validation, read_matrices(validation, feature), mean, std)
 
-    # Give each diagnosis equal sampling mass, then each patient within a diagnosis.
+    # Divide each patient's weight across their recordings. The exponent controls class balance.
     recordings_per_patient = Counter(r["patient_id"] for r in training)
     patients_per_label = Counter(label for label, _ in {(r["diagnosis"], r["patient_id"]) for r in training})
-    weights = [1 / (patients_per_label[r["diagnosis"]] * recordings_per_patient[r["patient_id"]])
+    weights = [1 / (patients_per_label[r["diagnosis"]] ** exponent * recordings_per_patient[r["patient_id"]])
                for r in training]
     sampler = WeightedRandomSampler(weights, len(training), generator=torch.Generator().manual_seed(SEED))
     loader = DataLoader(train_set, batch_size=BATCH_SIZE, sampler=sampler, collate_fn=collate)
@@ -63,9 +76,9 @@ def train(feature):
     loss_fn = nn.CrossEntropyLoss()
     val_targets = [item[-1] for item in val_set]
     best_f1, best_epoch = -1, 0
-    RESULTS.mkdir(exist_ok=True)
-    checkpoint = RESULTS / f"{feature}_model.pt"
-    with (RESULTS / f"{feature}_history.csv").open("w", newline="") as log:
+    output.mkdir(parents=True, exist_ok=True)
+    checkpoint = output / f"{feature}_model.pt"
+    with (output / f"{feature}_history.csv").open("w", newline="") as log:
         writer = csv.writer(log, lineterminator="\n")
         writer.writerow(["epoch", "train_loss", "validation_macro_f1"])
         for epoch in range(1, 26):
@@ -86,7 +99,8 @@ def train(feature):
             if score > best_f1:
                 best_f1, best_epoch = score, epoch
                 state = dict(model=model.state_dict(), mean=mean, std=std, labels=list(LABELS),
-                             feature=feature, epoch=epoch, validation_macro_f1=float(score))
+                             feature=feature, class_weight_exponent=exponent,
+                             epoch=epoch, validation_macro_f1=float(score))
                 tmp = checkpoint.with_suffix(".tmp")
                 torch.save(state, tmp)
                 tmp.replace(checkpoint)
@@ -96,5 +110,5 @@ def train(feature):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("feature", choices=["cqcc", "mfcc"])
-    train(parser.parse_args().feature)
+    parser.add_argument("run", choices=RUNS)
+    train(parser.parse_args().run)

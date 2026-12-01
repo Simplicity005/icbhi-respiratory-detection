@@ -12,7 +12,7 @@ from sklearn.metrics import confusion_matrix, f1_score, recall_score
 from cohort import LABELS, read_manifest
 from features import extract
 from model import RecordingCNN, windows
-from train import RESULTS, dataset, predict, read_matrices
+from train import RUNS, dataset, predict, read_matrices, run_settings
 
 
 def score(rows):
@@ -34,9 +34,10 @@ def score(rows):
     }
 
 
-def evaluate(feature, audio=None):
+def evaluate(run, audio=None):
+    feature, _, output = run_settings(run)
     torch.set_num_threads(3)
-    checkpoint = torch.load(RESULTS / f"{feature}_model.pt", map_location="cpu", weights_only=True)
+    checkpoint = torch.load(output / f"{feature}_model.pt", map_location="cpu", weights_only=True)
     if checkpoint["feature"] != feature or checkpoint["labels"] != list(LABELS):
         raise ValueError("Checkpoint feature or label order differs from the experiment.")
     model = RecordingCNN(len(LABELS))
@@ -58,21 +59,21 @@ def evaluate(feature, audio=None):
              true_diagnosis=r["diagnosis"], predicted_diagnosis=LABELS[prediction])
         for r, prediction in zip(test, predict(model, examples), strict=True)
     ]
-    with (RESULTS / f"{feature}_predictions.csv").open("w", newline="") as stream:
+    with (output / f"{feature}_predictions.csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     training_ids = {r["patient_id"] for r in manifest if r["official_split"] == "train"}
     unseen = [r for r in rows if r["patient_id"] not in training_ids]
     report = {"official_test": score(rows), "unseen_patients": score(unseen)}
-    (RESULTS / f"{feature}_metrics.json").write_text(json.dumps(report, indent=2) + "\n")
+    (output / f"{feature}_metrics.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, view in report.items():
         print(f"{feature} {name}: {view['recordings']} recordings, macro-F1 {view['macro_f1']:.4f}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("feature", choices=["cqcc", "mfcc"])
+    parser.add_argument("run", choices=RUNS)
     parser.add_argument("--audio", type=Path, help="Predict one WAV instead of scoring the test set.")
     args = parser.parse_args()
-    evaluate(args.feature, args.audio)
+    evaluate(args.run, args.audio)
