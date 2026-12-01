@@ -37,7 +37,7 @@ def collate(recordings):
 
 
 class RecordingCNN(nn.Module):
-    def __init__(self, classes):
+    def __init__(self, classes, *, attention=False):
         super().__init__()
         self.encoder = nn.Sequential(
             nn.Conv2d(1, 12, 3, padding=1), nn.GroupNorm(3, 12), nn.ReLU(), nn.MaxPool2d(2),
@@ -46,9 +46,24 @@ class RecordingCNN(nn.Module):
             nn.AdaptiveAvgPool2d((2, 2)), nn.Flatten(),
         )
         self.classifier = nn.Sequential(nn.Dropout(0.2), nn.Linear(128, classes))
+        self.attention = None
+        if attention:
+            # Keep initialization and dropout RNG for the shared layers paired with the control.
+            with torch.random.fork_rng(devices=[]):
+                self.attention = nn.Sequential(nn.Linear(128, 16), nn.Tanh(), nn.Linear(16, 1))
+                nn.init.zeros_(self.attention[-1].weight)
+                nn.init.zeros_(self.attention[-1].bias)
 
     def forward(self, patches, weights, owner, recording_count):
         embeddings = self.encoder(patches)
+        if self.attention is not None:
+            scores = self.attention(embeddings).flatten() + weights.log()
+            # Normalize independently within each recording, preserving the duration prior.
+            maxima = scores.new_full((recording_count,), -torch.inf)
+            maxima.scatter_reduce_(0, owner, scores.detach(), reduce="amax")
+            mass = (scores - maxima[owner]).exp()
+            totals = mass.new_zeros(recording_count).index_add_(0, owner, mass)
+            weights = mass / totals[owner]
         pooled = embeddings.new_zeros((recording_count, embeddings.shape[1]))
         pooled.index_add_(0, owner, embeddings * weights[:, None])
         return self.classifier(pooled)

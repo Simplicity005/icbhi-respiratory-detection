@@ -51,6 +51,29 @@ def predict(model, examples):
     return predicted
 
 
+def training_loader(training, train_set, exponent, collate_fn=collate):
+    # Divide each patient's weight across their recordings. The exponent controls class balance.
+    recordings_per_patient = Counter(r["patient_id"] for r in training)
+    patients_per_label = Counter(label for label, _ in {(r["diagnosis"], r["patient_id"]) for r in training})
+    weights = [1 / (patients_per_label[r["diagnosis"]] ** exponent * recordings_per_patient[r["patient_id"]])
+               for r in training]
+    sampler = WeightedRandomSampler(weights, len(training), generator=torch.Generator().manual_seed(SEED))
+    return DataLoader(train_set, batch_size=BATCH_SIZE, sampler=sampler, collate_fn=collate_fn)
+
+
+def train_epoch(model, optimizer, loader):
+    model.train()
+    total_loss = 0
+    for patches, window_weights, owner, labels in loader:
+        optimizer.zero_grad()
+        logits = model(patches, window_weights, owner, len(labels))
+        loss = nn.functional.cross_entropy(logits, labels)
+        loss.backward()
+        optimizer.step()
+        total_loss += loss.item() * len(labels)
+    return total_loss / len(loader.sampler)
+
+
 def train(run):
     feature, exponent, output = run_settings(run)
     torch.manual_seed(SEED)
@@ -63,17 +86,9 @@ def train(run):
     mean, std = feature_stats(matrices)
     train_set = dataset(training, matrices, mean, std)
     val_set = dataset(validation, read_matrices(validation, feature), mean, std)
-
-    # Divide each patient's weight across their recordings. The exponent controls class balance.
-    recordings_per_patient = Counter(r["patient_id"] for r in training)
-    patients_per_label = Counter(label for label, _ in {(r["diagnosis"], r["patient_id"]) for r in training})
-    weights = [1 / (patients_per_label[r["diagnosis"]] ** exponent * recordings_per_patient[r["patient_id"]])
-               for r in training]
-    sampler = WeightedRandomSampler(weights, len(training), generator=torch.Generator().manual_seed(SEED))
-    loader = DataLoader(train_set, batch_size=BATCH_SIZE, sampler=sampler, collate_fn=collate)
+    loader = training_loader(training, train_set, exponent)
     model = RecordingCNN(len(LABELS))
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.001)
-    loss_fn = nn.CrossEntropyLoss()
     val_targets = [item[-1] for item in val_set]
     best_f1, best_epoch = -1, 0
     output.mkdir(parents=True, exist_ok=True)
@@ -82,18 +97,10 @@ def train(run):
         writer = csv.writer(log, lineterminator="\n")
         writer.writerow(["epoch", "train_loss", "validation_macro_f1"])
         for epoch in range(1, 26):
-            model.train()
-            total_loss = 0
-            for patches, window_weights, owner, labels in loader:
-                optimizer.zero_grad()
-                logits = model(patches, window_weights, owner, len(labels))
-                loss = loss_fn(logits, labels)
-                loss.backward()
-                optimizer.step()
-                total_loss += loss.item() * len(labels)
+            train_loss = train_epoch(model, optimizer, loader)
             score = f1_score(val_targets, predict(model, val_set), average="macro",
                              labels=list(range(len(LABELS))), zero_division=0)
-            writer.writerow([epoch, total_loss / len(training), score])
+            writer.writerow([epoch, train_loss, score])
             log.flush()
             print(f"{feature} epoch {epoch:2d} | validation macro-F1 {score:.4f}", flush=True)
             if score > best_f1:
