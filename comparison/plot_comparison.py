@@ -32,17 +32,21 @@ def load_models():
     c2_v2_cqcc = json.loads((REPO / "experiments/cnn_2d/results/v2/cqcc_metrics.json").read_text())
     c2_ens_mfcc = json.loads((REPO / "experiments/cnn_2d/results/ensemble/mfcc_metrics.json").read_text())["raw_ensemble"]
     pre_2d = json.loads((REPO / "experiments/pretrained_2d/results/logmel_delta_metrics.json").read_text())
+    ast_2d = json.loads((REPO / "experiments/pretrained_2d/results/ast/ast_metrics.json").read_text())
+    fus_2d = json.loads((REPO / "experiments/pretrained_2d/results/fusion/fusion_metrics.json").read_text())["oof_weighted_fusion"]
     return {
         "Random Forest": {"cqcc": rf_cqcc, "mfcc": rf_mfcc},
         "1D CNN": {"cqcc": c1_cqcc, "mfcc": c1_mfcc},
         "2D CNN (v1)": {"cqcc": c2_v1_cqcc, "mfcc": c2_v1_mfcc},
         "2D CNN (best)": {"cqcc": c2_v2_cqcc, "mfcc": c2_ens_mfcc},
-        "Pretrained 2D MIL": {"logmel_delta": pre_2d},
+        "MobileNetV3 MIL": {"logmel_delta": pre_2d},
+        "AudioSet AST": {"ast": ast_2d},
+        "Multi-Rep Fusion": {"fusion": fus_2d},
     }
 
 
 def all_models_macro_f1(models):
-    fig, ax = plt.subplots(figsize=(10.2, 4.9), layout="constrained")
+    fig, ax = plt.subplots(figsize=(11.4, 5.0), layout="constrained")
     cqcc_mfcc_fams = ["Random Forest", "1D CNN", "2D CNN (v1)", "2D CNN (best)"]
     x = np.arange(len(cqcc_mfcc_fams))
     cqcc_off = [models[m]["cqcc"]["official_test"]["macro_f1"] for m in cqcc_mfcc_fams]
@@ -51,23 +55,29 @@ def all_models_macro_f1(models):
     mfcc_uns = [models[m]["mfcc"]["unseen_patients"]["macro_f1"] for m in cqcc_mfcc_fams]
 
     w = 0.19
-    b1 = ax.bar(x - 1.5 * w, cqcc_off, width=w * 0.92, color="#88461d", label="CQCC · Official test")
-    b2 = ax.bar(x - 0.5 * w, cqcc_uns, width=w * 0.92, color="#c89f81", label="CQCC · Unseen patients")
-    b3 = ax.bar(x + 0.5 * w, mfcc_off, width=w * 0.92, color="#086a84", label="MFCC · Official test")
-    b4 = ax.bar(x + 1.5 * w, mfcc_uns, width=w * 0.92, color="#7ab2c2", label="MFCC · Unseen patients")
+    b1 = ax.bar(x - 1.5 * w, cqcc_off, width=w * 0.92, color="#88461d", label="CQCC · Official")
+    b2 = ax.bar(x - 0.5 * w, cqcc_uns, width=w * 0.92, color="#c89f81", label="CQCC · Unseen")
+    b3 = ax.bar(x + 0.5 * w, mfcc_off, width=w * 0.92, color="#086a84", label="MFCC · Official")
+    b4 = ax.bar(x + 1.5 * w, mfcc_uns, width=w * 0.92, color="#7ab2c2", label="MFCC · Unseen")
 
-    pre = models["Pretrained 2D MIL"]["logmel_delta"]
-    b5 = ax.bar([4 - 0.5 * w], [pre["official_test"]["macro_f1"]], width=w * 0.92, color="#2a9d8f", label="Log-Mel+Δ+Δ² · Official")
-    b6 = ax.bar([4 + 0.5 * w], [pre["unseen_patients"]["macro_f1"]], width=w * 0.92, color="#84c7be", label="Log-Mel+Δ+Δ² · Unseen")
+    extra = [
+        (4, models["MobileNetV3 MIL"]["logmel_delta"], "#2a9d8f", "#84c7be", "Transfer / Fusion · Official", "Transfer / Fusion · Unseen"),
+        (5, models["AudioSet AST"]["ast"], "#2a9d8f", "#84c7be", None, None),
+        (6, models["Multi-Rep Fusion"]["fusion"], "#1b7f79", "#6ec1b8", None, None),
+    ]
+    extra_bars = []
+    for pos, rep, c1, c2, l1, l2 in extra:
+        extra_bars.append(ax.bar([pos - 0.5 * w], [rep["official_test"]["macro_f1"]], width=w * 0.92, color=c1, label=l1))
+        extra_bars.append(ax.bar([pos + 0.5 * w], [rep["unseen_patients"]["macro_f1"]], width=w * 0.92, color=c2, label=l2))
 
-    for bars in (b1, b2, b3, b4, b5, b6):
-        ax.bar_label(bars, fmt="%.3f", padding=3, fontsize=8.5)
-    ax.axhline(0.3223, color="#66717b", linestyle="--", linewidth=1.2, label="Always predict COPD (0.322)")
-    ax.set_xticks(range(5), [*cqcc_mfcc_fams, "Pretrained\n2D MIL"])
+    for bars in (b1, b2, b3, b4, *extra_bars):
+        ax.bar_label(bars, fmt="%.3f", padding=3, fontsize=8)
+    ax.axhline(0.3223, color="#66717b", linestyle="--", linewidth=1.2, label="Always COPD (0.322)")
+    ax.set_xticks(range(7), [*cqcc_mfcc_fams, "MobileNetV3\nMIL v2", "AudioSet\nAST", "OOF-Weighted\nFusion"])
     ax.set_ylim(0, 0.72)
     ax.set_ylabel("Macro-F1")
-    ax.set_title("Cross-model comparison: RF vs 1D CNN vs 2D CNN vs Pretrained 2D MIL", loc="left")
-    ax.legend(ncols=4, loc="upper center", bbox_to_anchor=(0.5, -0.15), fontsize=9.5)
+    ax.set_title("Cross-model comparison: RF vs 1D CNN vs 2D CNN vs Transfer Learning & Fusion", loc="left")
+    ax.legend(ncols=4, loc="upper center", bbox_to_anchor=(0.5, -0.16), fontsize=9.2)
     ax.set_axisbelow(True)
     ax.grid(axis="y", color="#dce2e5", linewidth=0.7)
     return fig
@@ -76,10 +86,11 @@ def all_models_macro_f1(models):
 def recall_heatmap(models):
     row_labels = []
     matrix = []
+    pretty_map = {"logmel_delta": "Log-Mel+Δ+Δ²", "ast": "16kHz AudioSet", "fusion": "AST+MFCC+CQCC"}
     for fam, feats in models.items():
         for feat, rep in feats.items():
             d = rep["official_test"]
-            pretty = "Log-Mel+Δ+Δ²" if feat == "logmel_delta" else feat.upper()
+            pretty = pretty_map.get(feat, feat.upper())
             row_labels.append(f"{fam} · {pretty}")
             matrix.append([
                 d["classes"]["COPD"]["recall"],

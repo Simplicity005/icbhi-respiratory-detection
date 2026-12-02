@@ -8,7 +8,7 @@ All three core model families (**Random Forest**, **1D CNN**, **2D CNN**) plus t
 2. **Temporal information matters.** Recording-level summaries in the Random Forest topped out at **0.4435** (CQCC, patient-weighted 5-fold CV) and **0.3231** (MFCC). Keeping frame sequences in the **1D CNN** jumped to **0.5222** (CQCC) and **0.5463** (MFCC), and upgrading the **2D CNN** (`v2` CoordConv + temporal mean/std pooling + SpecAugment + 5-fold ensembling) reached **0.5934** (CQCC `v2`) and **0.5887** (MFCC 5-fold ensemble).
 3. **Class-balance sampling fixes minority collapse.** Switching from equal-class sampling (`exponent=1.0`) to square-root patient weighting (`exponent=0.5`) lifted 2D CNN CQCC from **0.2922 → 0.5004** and MFCC from **0.4111 → 0.5186**, and patient-weighted 5-fold CV lifted Random Forest CQCC from **0.3231 → 0.4435**.
 4. **Device-diagnosis confounding drives cross-dataset failure.** In ICBHI, `AKGC417L`, `Litt3200`, and `LittC2SE` are 100% COPD, while 100% of Healthy and URTI recordings come from `Meditron`. Adding 44 KAUH patients without normalization caused the 2D CNN to collapse on BRACETS (predicting 100% Healthy). Adding **per-recording CMN** fixed the collapse (**60.2%** Thessaloniki balanced accuracy on BRACETS), confirming the failure was stethoscope channel shift.
-5. **Transfer learning (`Pretrained 2D MIL`) achieved the highest 5-fold OOF score (0.7262).** Fine-tuning ImageNet-pretrained `MobileNetV3-Small` with Gated Attention MIL on 3-channel `(Log-Mel, Δ, Δ²)` spectrograms achieved **0.7262** 5-fold OOF macro-F1 (**95.2%** accuracy), **0.5353** official test macro-F1 (**0.5358** unseen), and misclassified only **1/17 Healthy** and **0/7 URTI** recordings as COPD.
+5. **Audio-pretrained transfer learning + fusion set the overall record.** Switching from ImageNet (`MobileNetV3-Small v2`: **0.5505**) to AudioSet-pretrained **AST** jumped 5-fold OOF macro-F1 to **0.8002** and official test macro-F1 to **0.5951** (**95.7%** accuracy, `346/349` COPD with 0 Healthy false alarms). Combining AST (`0.5`), 2D MFCC 5-fold (`0.4`), and 2D CQCC 5-fold (`0.1`) via strictly OOF-weighted fusion reached **0.8148 OOF** and **0.5986 official test** (**0.5985 unseen**).
 
 ---
 
@@ -33,7 +33,10 @@ The official view covers **373 recordings from 45 patients** (`349 COPD`, `17 He
 | 2D CNN | MFCC, square-root sampling (`v1`) | 0.5186 | 324/349, 7/17, 2/7 | 0.5194 | 313/337, 7/17, 2/7 |
 | 2D CNN | MFCC, `v2` (CoordConv + stats pool + SpecAugment) | 0.5310 | 337/349, 8/17, 1/7 | 0.5306 | 325/337, 8/17, 1/7 |
 | 2D CNN | MFCC, 5-fold `v2` ensemble (raw) | **0.5887** | 334/349, 7/17, 4/7 | **0.5883** | 322/337, 7/17, 4/7 |
-| Pretrained 2D MIL | Log-Mel + $\Delta$ + $\Delta^2$, MobileNetV3-Small 5-fold | **0.5353** *(OOF 0.7262)* | 315/349, 10/17, 2/7 | **0.5358** | 304/337, 10/17, 2/7 |
+| Pretrained 2D MIL | Log-Mel + $\Delta$ + $\Delta^2$, MobileNetV3-Small `v1` | 0.5353 *(OOF 0.7262)* | 315/349, 10/17, 2/7 | 0.5358 | 304/337, 10/17, 2/7 |
+| Pretrained 2D MIL | Log-Mel + $\Delta$ + $\Delta^2$, MobileNetV3-Small `v2` (Freq+Mixup) | 0.5505 *(OOF 0.6445)* | 322/349, 9/17, 2/7 | 0.5500 | 310/337, 9/17, 2/7 |
+| AudioSet AST | 16 kHz AudioSet-pretrained AST, 5-fold MLP + Mixup | **0.5951** *(OOF 0.8002)* | 346/349, 9/17, 2/7 | **0.5951** | 334/337, 9/17, 2/7 |
+| Multi-Rep Fusion | OOF-weighted (`0.5 AST + 0.4 MFCC + 0.1 CQCC`) | **0.5986** *(OOF 0.8148)* | 346/349, 9/17, 2/7 | **0.5985** | 334/337, 9/17, 2/7 |
 
 ---
 

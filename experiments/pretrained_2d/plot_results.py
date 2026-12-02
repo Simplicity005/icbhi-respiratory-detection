@@ -89,16 +89,79 @@ def fold_graph(report):
     return fig
 
 
+def transfer_progression_graph():
+    v1 = json.loads((RESULTS / "v1" / "logmel_delta_metrics.json").read_text())
+    v2 = json.loads((RESULTS / "logmel_delta_metrics.json").read_text())
+    ast = json.loads((RESULTS / "ast" / "ast_metrics.json").read_text())
+    fus = json.loads((RESULTS / "fusion" / "fusion_metrics.json").read_text())["oof_weighted_fusion"]
+
+    labels = ["MobileNetV3\nv1 (ImageNet)", "MobileNetV3\nv2 (Freq+Mixup)", "AudioSet AST\n(5-fold MLP)", "OOF-Weighted\nFusion"]
+    oof_vals = [v1["oof"]["macro_f1"], v2["oof"]["macro_f1"], ast["oof"]["macro_f1"], fus["oof_macro_f1"]]
+    off_vals = [v1["official_test"]["macro_f1"], v2["official_test"]["macro_f1"], ast["official_test"]["macro_f1"], fus["official_test"]["macro_f1"]]
+    uns_vals = [v1["unseen_patients"]["macro_f1"], v2["unseen_patients"]["macro_f1"], ast["unseen_patients"]["macro_f1"], fus["unseen_patients"]["macro_f1"]]
+
+    x = np.arange(len(labels))
+    w = 0.25
+    fig, ax = plt.subplots(figsize=(9.6, 4.7), layout="constrained")
+    b1 = ax.bar(x - w, oof_vals, width=w * 0.92, color="#2a9d8f", label="5-fold OOF (61 pts)")
+    b2 = ax.bar(x, off_vals, width=w * 0.92, color="#086a84", label="Official test (45 pts)")
+    b3 = ax.bar(x + w, uns_vals, width=w * 0.92, color="#7ab2c2", label="Unseen patients (43 pts)")
+    for b in (b1, b2, b3):
+        ax.bar_label(b, fmt="%.3f", padding=3, fontsize=8.5)
+    ax.axhline(0.3223, color="#66717b", linestyle="--", linewidth=1.2, label="Always COPD (0.322)")
+    ax.set_xticks(x, labels)
+    ax.set_ylim(0, 0.96)
+    ax.set_ylabel("Macro-F1")
+    ax.set_title("Transfer learning & multi-representation fusion progression", loc="left")
+    ax.legend(ncols=4, loc="upper center", bbox_to_anchor=(0.5, -0.15))
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#dce2e5", linewidth=0.7)
+    return fig
+
+
+def ast_and_fusion_cm_graph():
+    ast = json.loads((RESULTS / "ast" / "ast_metrics.json").read_text())["official_test"]
+    fus = json.loads((RESULTS / "fusion" / "fusion_metrics.json").read_text())["oof_weighted_fusion"]["official_test"]
+    fig, axes = plt.subplots(1, 2, figsize=(9.4, 4.3), layout="constrained")
+    for ax, title, data in [
+        (axes[0], f"AudioSet AST 5-fold · F1={ast['macro_f1']:.3f}", ast),
+        (axes[1], f"OOF-Weighted Fusion · F1={fus['macro_f1']:.3f}", fus),
+    ]:
+        cm = np.array(data["confusion_matrix_true_by_predicted"], dtype=float)
+        row_norm = cm / np.maximum(cm.sum(axis=1, keepdims=True), 1)
+        labels = data["confusion_matrix_labels"]
+        ax.imshow(row_norm, cmap="Blues", vmin=0, vmax=1)
+        for i in range(len(labels)):
+            for j in range(len(labels)):
+                val = int(cm[i, j])
+                pct = row_norm[i, j] * 100
+                txt_color = "white" if row_norm[i, j] > 0.55 else "#1a1a1a"
+                ax.text(j, i, f"{val}\n({pct:.0f}%)", ha="center", va="center", color=txt_color, fontsize=10)
+        ax.set_xticks(range(len(labels)), labels)
+        ax.set_yticks(range(len(labels)), labels)
+        ax.set_xlabel("Predicted")
+        ax.set_ylabel("True diagnosis")
+        ax.set_title(title, loc="left")
+    fig.suptitle("AudioSet AST & Multi-Representation Fusion confusion matrices", fontweight="bold", x=0.02, ha="left")
+    return fig
+
+
 def main():
     style()
     report = json.loads((RESULTS / "logmel_delta_metrics.json").read_text())
     dest = RESULTS / "figures"
     dest.mkdir(exist_ok=True)
-    for name, fig in [
+    figs = [
         ("macro_f1", overview_graph(report)),
         ("recall_and_cm", recall_and_cm_graph(report)),
         ("cv_folds", fold_graph(report)),
-    ]:
+    ]
+    if (RESULTS / "ast" / "ast_metrics.json").is_file() and (RESULTS / "fusion" / "fusion_metrics.json").is_file():
+        figs.extend([
+            ("transfer_progression", transfer_progression_graph()),
+            ("ast_and_fusion_cm", ast_and_fusion_cm_graph()),
+        ])
+    for name, fig in figs:
         fig.savefig(dest / f"{name}.svg", metadata={"Date": None})
         fig.savefig(dest / f"{name}.png", dpi=160)
         plt.close(fig)

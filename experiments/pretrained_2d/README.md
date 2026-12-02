@@ -1,43 +1,45 @@
-# Pretrained 2D Spectrogram Transfer Learning + Gated Attention MIL
+# Pretrained 2D Transfer Learning, AudioSet AST & Multi-Representation Fusion
 
-This follow-up experiment tests a transfer-learning architecture designed specifically for small-patient respiratory classification: a pretrained **MobileNetV3-Small** backbone on 3-channel **(40-band Log-Mel, $\Delta$, $\Delta^2$)** spectrograms, combined with **Gated Attention MIL** window pooling and **device-invariant spectral-tilt (random EQ) augmentation**.
+This experiment directory explores transfer learning and multi-representation fusion on the shared ICBHI 3-class manifest (`experiments/cnn_2d/recordings.csv`: **COPD**, **Healthy**, **URTI**):
 
-## Why this architecture?
-
-1. **Pretrained 2D backbone (`MobileNetV3-Small`, ImageNet weights):** Avoids learning low-level time-frequency filters from scratch on only 61 training patients. Early stages (`features[:4]`) are frozen; upper blocks fine-tune at `3e-4` while the MIL and classifier head train at `1e-3`.
-2. **3-channel Log-Mel + $\Delta$ + $\Delta^2$ input:** Matches the 3-channel stem natively while exposing transient events (crackles/wheezes). First- and second-order temporal derivatives ($\Delta, \Delta^2$) are mathematically invariant to static stethoscope channel offsets.
-3. **Device-invariant spectral-tilt augmentation:** Randomly perturbs the log-mel channel's linear frequency slope and gain during training to simulate different stethoscope frequency responses without stripping all static spectral cues.
-4. **Gated Attention MIL (Ilse et al., 2018):** Learns per-window attention weights anchored to the duration prior so abnormal breath windows can dominate recording-level predictions.
-5. **5-fold patient-stratified CV ensemble:** Uses all 61 official training patients (`39 COPD`, `12 Healthy`, `10 URTI`) without wasting minority patients in a tiny fixed validation split.
+1. **MobileNetV3-Small + Gated Attention MIL (`v1` & `v2`)** on 3-channel **(40-band Log-Mel, $\Delta$, $\Delta^2$)** spectrograms with random spectral-tilt (EQ) augmentation, frequency-preserving strides (`16×` vertical stride + `AdaptiveAvgPool2d((2, 1))`), embedding Mixup, and `exponent=0.35` patient weighting.
+2. **AudioSet-Pretrained AST (`MIT/ast-finetuned-audioset-10-10-0.4593`)** 1536-dim embeddings (`CLS + mean patch` over centered 10s 16 kHz crops) with a 5-fold patient-stratified MLP + Mixup classifier.
+3. **OOF-Weighted Multi-Representation Fusion** combining predicted probabilities across `AudioSet AST` (`0.50`), `2D CNN MFCC 5-fold` (`0.40`), and `2D CNN CQCC 5-fold` (`0.10`), with weights selected strictly on 5-fold OOF macro-F1 (zero test leakage).
 
 ## Results
 
-| Split | Recordings (Patients) | Macro-F1 | Accuracy | COPD recall | Healthy recall | URTI recall |
-|---|---|---:|---:|---:|---:|---:|
-| 5-fold OOF (all official train) | 478 (61) | **0.7262** | 95.2% | 433/444 (97.5%) | 14/18 (77.8%) | 8/16 (50.0%) |
-| Official test | 373 (45) | **0.5353** | 87.7% | 315/349 (90.3%) | 10/17 (58.8%) | 2/7 (28.6%) |
-| Unseen patients (`156`, `218` excluded) | 361 (43) | **0.5358** | 87.5% | 304/337 (90.2%) | 10/17 (58.8%) | 2/7 (28.6%) |
+| Model / Checkpoint | 5-fold OOF Macro-F1 | Official Macro-F1 | Unseen Macro-F1 | Official Accuracy | Official Recall (COPD / Healthy / URTI) |
+|---|---:|---:|---:|---:|---|
+| MobileNetV3-Small MIL `v1` (ImageNet) | 0.7262 | 0.5353 | 0.5358 | 87.7% | 315/349 · 10/17 · 2/7 |
+| MobileNetV3-Small MIL `v2` (Freq-stride + Mixup) | 0.6445 | 0.5505 | 0.5500 | 89.3% | 322/349 · 9/17 · 2/7 |
+| **AudioSet-Pretrained AST** (5-fold MLP + Mixup) | **0.8002** | **0.5951** | **0.5951** | **95.7%** | 346/349 · 9/17 · 2/7 |
+| **OOF-Weighted Fusion** (`0.5 AST + 0.4 MFCC + 0.1 CQCC`) | **0.8148** | **0.5986** | **0.5985** | **95.7%** | 346/349 · 9/17 · 2/7 |
 
-- Achieves the **highest 5-fold OOF macro-F1 (0.7262)** of any model in the repository and beats the scratch 40-band log-mel 2D CNN (`0.4988` → `0.5353`, +0.0365).
-- Separates COPD vs. Non-COPD cleanly: only **1 of 17 Healthy** and **0 of 7 URTI** test recordings were misclassified as COPD.
+- **AudioSet pretraining beats ImageNet pretraining decisively** (`0.5951` vs `0.5505` official test, `0.8002` vs `0.7262` OOF), achieving **99.1% COPD recall** (`346/349`), **0 Healthy false alarms** among COPD, and **0 URTI misclassified as COPD**.
+- **OOF-weighted fusion** sets the highest overall score in the repository: **0.8148 OOF** and **0.5986 official test** (**0.5985 unseen**).
 
 ## Figures
 
-Run `python experiments/pretrained_2d/plot_results.py` to regenerate (`.svg` and `.png` under `results/figures/`):
+Run `python experiments/pretrained_2d/plot_results.py` to regenerate:
 
-![Pretrained MobileNetV3 MIL macro-F1 overview](results/figures/macro_f1.svg)
+![Transfer learning and fusion progression](results/figures/transfer_progression.png)
 
-![Pretrained MobileNetV3 MIL official-test recall and confusion matrix](results/figures/recall_and_cm.svg)
+![AudioSet AST and Fusion confusion matrices](results/figures/ast_and_fusion_cm.png)
 
-![Pretrained MobileNetV3 MIL per-fold CV macro-F1](results/figures/cv_folds.svg)
+![MobileNetV3 MIL v2 official-test recall and confusion matrix](results/figures/recall_and_cm.png)
 
 ## Reproduce
 
-Requires the log-mel spectrogram cache from `experiments/cnn_2d/logmel_ablation.py` and `torchvision` + `pillow`:
-
 ```powershell
+# Checkpoint A: MobileNetV3-Small MIL v2
 .\experiments\cnn_2d\.venv\Scripts\python experiments\pretrained_2d\train.py
+
+# Checkpoint B: AudioSet-pretrained AST 5-fold classifier
+.\experiments\cnn_2d\.venv\Scripts\python experiments\pretrained_2d\train_ast.py
+
+# Checkpoint C: OOF-weighted multi-representation fusion
+.\experiments\cnn_2d\.venv\Scripts\python experiments\pretrained_2d\ensemble_fusion.py
+
+# Figures
 python experiments\pretrained_2d\plot_results.py
 ```
-
-Handoff files: [`results/logmel_delta_predictions.csv`](results/logmel_delta_predictions.csv) · [`results/logmel_delta_metrics.json`](results/logmel_delta_metrics.json)
