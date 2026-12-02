@@ -23,13 +23,18 @@ CQT_BINS = 120
 COEFFICIENTS = 20
 
 
-def extract(path):
+def normalized_audio(path):
     audio, original_rate = sf.read(path, dtype="float32", always_2d=True)
     mono = audio.mean(axis=1)
     if original_rate != RATE:
         mono = soxr.resample(mono, original_rate, RATE, quality="HQ")
     mono -= mono.mean()
     mono /= max(float(np.max(np.abs(mono))), 1e-8)
+    return mono
+
+
+def extract(path):
+    mono = normalized_audio(path)
 
     frequencies = librosa.cqt_frequencies(CQT_BINS, fmin=FMIN, bins_per_octave=BINS_PER_OCTAVE)
     cqt = librosa.cqt(mono, sr=RATE, hop_length=HOP, fmin=FMIN, n_bins=CQT_BINS,
