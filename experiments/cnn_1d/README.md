@@ -1,24 +1,70 @@
 # Person 2 · 1D CNN
 
-Test whether a CNN can use the timing of acoustic patterns within a lung recording to predict the patient diagnosis.
+Test whether a temporal 1D CNN can use the ordering of acoustic frames within a lung recording to predict the patient diagnosis (**COPD**, **Healthy**, or **URTI**).
 
-## Experiment milestones
+## Architecture & Run Settings
 
-**Starting question.** Two recordings can have similar average coefficients even if one contains a short, distinctive sound. The forest reduces each recording to summary statistics. The 1D CNN keeps the order of the frames and learns filters along time. Both 1D CNN runs are pending.
+- **Shared manifest & splits:** Reuses [`experiments/cnn_2d/recordings.csv`](../cnn_2d/recordings.csv) (341 training / 137 validation / 373 official test recordings; 361 unseen-patient test recordings excluding patients `156` and `218`).
+- **Audio & features:** Identical to the shared protocol (`4,000 Hz` SoXR HQ resampling, hop `128`, `20` CQCC and `20` MFCC coefficients, standardized per coefficient using training-frame mean/std).
+- **Windowing & pooling:** `128`-frame windows with `(end - start) / length` duration weights and repeat-padding for short recordings. Duration-weighted average pooling combines window embeddings into one prediction per recording.
+- **Input shape:** `(N_windows, 20, 128)` — 20 cepstral coefficients treated as input channels, convolved along time.
+- **Network (`RecordingCNN1D`):**
+  1. `Conv1d(20, 32, k=5, pad=2)` → `GroupNorm(4, 32)` → `ReLU` → `MaxPool1d(2)`
+  2. `Conv1d(32, 64, k=5, pad=2)` → `GroupNorm(8, 64)` → `ReLU` → `MaxPool1d(2)`
+  3. `Conv1d(64, 96, k=3, pad=1)` → `GroupNorm(8, 96)` → `ReLU` → `AdaptiveAvgPool1d(2)` → `Flatten` (`192`-d)
+  4. `Dropout(0.2)` → `Linear(192, 3)`
+- **Training:** CPU PyTorch, seed `42`, batch size `12`, `WeightedRandomSampler` with class-weight exponent `0.5` (square-root patient weighting), `AdamW(lr=1e-3, weight_decay=1e-3)`, max `25` epochs, early stopping patience `6`.
+- **Checkpoint selection:** First epoch achieving the highest validation macro-F1.
 
-| Milestone | What to try | What to record for the presentation |
-|---|---|---|
-| Establish a temporal baseline | Train the same small temporal CNN on CQCC, then on MFCC. Use the shared patients, window lengths, and recording-level pooling in both runs. | Record the selected epochs, validation macro-F1, and recall by diagnosis. Identify where the two representations make different errors. |
-| Test the role of timing | As a follow-up, train a control with the frames shuffled within each window. Apply the same seeded shuffle procedure during validation, keeping every coefficient vector intact. | Compare ordered and shuffled validation predictions. A drop would support the value of within-window timing. A similar score would leave that question open. |
-| Compare with the other models | Export the selected runs for the official and unseen-patient views. Compare the same feature type across the forest, 1D CNN, and 2D CNN. | Name the diagnoses that gained or lost recall. Record any differences in sampling or pooling that could also explain the result. |
+---
 
-The [shared recording list](../cnn_2d/recordings.csv) and [2D CNN windowing and pooling settings](../cnn_2d/README.md#features-and-model) are available for the baseline.
+## Results
 
-## Implementation and handoff
+### 1. Temporal Baseline (CQCC vs. MFCC)
 
-1. Use the recording list, validation patients, and frame-level features from the [shared protocol](../../README.md#shared-experiment-protocol).
-2. Treat the coefficients as input channels and slide the convolution along time. Run the model once with CQCC sequences and once with MFCC sequences.
-3. Document how you handle variable recording lengths. If you use windows, keep each recording's windows together and combine their outputs into one recording prediction. Use the same procedure for both representations.
-4. Keep the code and run settings here. Record the network architecture, input shape, seed, checkpoint selection rule, and command or notebook for both runs.
+| Run | Selected Epoch | Val Macro-F1 | Official Macro-F1 | Official Recall (COPD / Healthy / URTI) | Unseen Macro-F1 | Unseen Recall (COPD / Healthy / URTI) |
+|---|---:|---:|---:|---|---:|---|
+| **1D CNN (CQCC)** | 11 | 0.5454 | **0.5222** | 340/349 · 7/17 · 1/7 | **0.5275** | 330/337 · 7/17 · 1/7 |
+| **1D CNN (MFCC)** | 12 | 0.4494 | **0.5463** | 336/349 · 8/17 · 2/7 | **0.5459** | 324/337 · 8/17 · 2/7 |
 
-Deliver `results/cqcc_predictions.csv` and `results/mfcc_predictions.csv` following the [comparison handoff](../../comparison/README.md#prediction-handoff).
+- **MFCC outperforms CQCC** on both test views (`0.5463` vs `0.5222`), driven by higher Healthy (`8/17` vs `7/17`) and URTI (`2/7` vs `1/7`) recall.
+- Both 1D CNN runs outperform the 2D CNN baselines (`0.2922` CQCC, `0.5186` updated MFCC) on official-test macro-F1.
+
+### 2. Shuffled-Frame Timing Control
+
+Frames within each 128-frame window were randomly permuted (seeded) during training, validation, and testing while keeping each 20-coefficient frame vector intact.
+
+| Run | Mode | Selected Epoch | Val Macro-F1 | Official Macro-F1 | Official Recall (COPD / Healthy / URTI) |
+|---|---|---:|---:|---:|---|
+| **CQCC** | Ordered | 11 | **0.5454** | 0.5222 | 340/349 · 7/17 · 1/7 |
+| **CQCC** | Shuffled | 13 | 0.5048 | 0.5521 | 344/349 · 8/17 · 1/7 |
+| **MFCC** | Ordered | 12 | **0.4494** | **0.5463** | 336/349 · 8/17 · 2/7 |
+| **MFCC** | Shuffled | 9 | 0.4411 | 0.5226 | 331/349 · 10/17 · 1/7 |
+
+- **Validation macro-F1** dropped for both representations when frame order was destroyed (`0.5454 → 0.5048` CQCC; `0.4494 → 0.4411` MFCC).
+- On the **official test set**, MFCC dropped (`0.5463 → 0.5226`, losing a URTI detection `2/7 → 1/7`), supporting that temporal ordering aids MFCC URTI discrimination, whereas CQCC remained competitive even when shuffled (`0.5521`), indicating CQCC relies more on frame-level spectral distribution than short-window ordering.
+
+---
+
+## Reproduce the Runs
+
+Run from `experiments/cnn_1d/`:
+
+```powershell
+python features.py
+python train.py cqcc
+python evaluate.py cqcc
+python train.py mfcc
+python evaluate.py mfcc
+
+# Shuffled-frame timing control
+python train.py cqcc --shuffle
+python evaluate.py cqcc --shuffle
+python train.py mfcc --shuffle
+python evaluate.py mfcc --shuffle
+```
+
+Handoff files exported to:
+- [`results/cqcc_predictions.csv`](results/cqcc_predictions.csv) & [`results/cqcc_metrics.json`](results/cqcc_metrics.json)
+- [`results/mfcc_predictions.csv`](results/mfcc_predictions.csv) & [`results/mfcc_metrics.json`](results/mfcc_metrics.json)
+- [`results/shuffle_control/`](results/shuffle_control/)

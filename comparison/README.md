@@ -29,8 +29,8 @@ Use the official recording name without the file extension. Use the exact diagno
 |---|---|---:|---|---:|---|
 | Random Forest | CQCC | — | — | — | — |
 | Random Forest | MFCC | — | — | — | — |
-| 1D CNN | CQCC | — | — | — | — |
-| 1D CNN | MFCC | — | — | — | — |
+| 1D CNN | CQCC, square-root sampling | 0.5222 | 340/349, 7/17, 1/7 | 0.5275 | 330/337, 7/17, 1/7 |
+| 1D CNN | MFCC, square-root sampling | 0.5463 | 336/349, 8/17, 2/7 | 0.5459 | 324/337, 8/17, 2/7 |
 | 2D CNN | CQCC, equal sampling | 0.2922 | 288/349, 0/17, 0/7 | 0.2919 | 278/337, 0/17, 0/7 |
 | 2D CNN | MFCC, equal sampling | 0.4111 | 274/349, 7/17, 1/7 | 0.4142 | 265/337, 7/17, 1/7 |
 | 2D CNN | MFCC, updated sampling | 0.5186 | 324/349, 7/17, 2/7 | 0.5194 | 313/337, 7/17, 2/7 |
