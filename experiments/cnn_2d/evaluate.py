@@ -47,11 +47,17 @@ def evaluate(run, audio=None, trial=None):
     variant = checkpoint.get("variant")
     if variant != trial:
         raise ValueError("Checkpoint architecture differs from the requested trial.")
-    model = RecordingCNN(len(LABELS), attention=variant == "attention", breath_supervision=variant == "breath")
+    arch = checkpoint.get("arch", "v1")
+    cmn = checkpoint.get("cmn", False)
+    drop_c0 = checkpoint.get("drop_c0", False)
+    pad_mode = checkpoint.get("pad_mode", "edge")
+    model = RecordingCNN(len(LABELS), attention=variant == "attention",
+                         breath_supervision=variant == "breath", arch=arch)
     model.load_state_dict(checkpoint["model"])
     mean, std = checkpoint["mean"], checkpoint["std"]
     if audio is not None:
-        patches, weights = windows(extract(audio)[feature], mean, std)
+        patches, weights = windows(extract(audio)[feature], mean, std,
+                                   cmn=cmn, drop_c0=drop_c0, pad_mode=pad_mode)
         model.eval()
         with torch.inference_mode():
             logits = model(patches, weights, torch.zeros(len(weights), dtype=torch.long), 1)
@@ -60,7 +66,8 @@ def evaluate(run, audio=None, trial=None):
 
     manifest = read_manifest()
     test = [r for r in manifest if r["official_split"] == "test"]
-    examples = dataset(test, read_matrices(test, feature), mean, std)
+    examples = dataset(test, read_matrices(test, feature), mean, std,
+                       cmn=cmn, drop_c0=drop_c0, pad_mode=pad_mode)
     rows = [
         dict(recording_name=r["recording_name"], patient_id=r["patient_id"],
              true_diagnosis=r["diagnosis"], predicted_diagnosis=LABELS[prediction])
