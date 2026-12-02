@@ -34,6 +34,49 @@ All Healthy and URTI recordings used Meditron. Its official test subset containe
 
 Patient weighting also changes the picture. Giving each of the 45 official test patients equal total weight produced macro-F1 of 0.5065 for mean pooling, 0.4876 for attention, and **0.5288 for breath supervision**. Breath supervision detected Healthy recordings from 8 of 14 Healthy patients (the control detected 7), but detected URTI in only 1 of 4 patients (the control detected 2). The [device audit](results/mfcc_trials/device_audit.csv) includes class counts, recall and precision for training folds, validation, official test and unseen test. The [patient audit](results/mfcc_trials/patient_audit.csv) gives prediction counts per person. The [trial outputs](results/mfcc_trials/) include fold predictions and separate candidate checkpoints.
 
+## Adding KAUH training patients and testing on BRACETS
+
+We tried to improve Healthy recall by adding 44 KAUH patients to the 2D MFCC model's fitting partition. The team model correctly identified 7 of 17 Healthy recordings on the official ICBHI test. With KAUH added, it identified 2 of 17. We kept the ICBHI-only model for the three-person comparison.
+
+| Fitting cohort | Patients (COPD / Healthy / URTI) | Validation macro-F1 (epoch) | Official macro-F1 | Unseen macro-F1 | Official correct (COPD / Healthy / URTI) |
+|---|---|---:|---:|---:|---|
+| ICBHI, 341 recordings | 31 / 10 / 8 | 0.5814 (12) | **0.5186** | **0.5194** | 324/349 · 7/17 · 2/7 |
+| ICBHI + KAUH, 385 recordings | 40 / 45 / 8 | 0.4882 (2) | 0.3572 | 0.3599 | 279/349 · 2/17 · 2/7 |
+
+We used the same MFCC encoder, seed, square-root patient sampling rule and validation patients for both fits. The expanded run estimated normalization from its 385 training recordings and sampled 385 times per epoch. KAUH contributed one extended-filter WAV for each patient labeled normal or COPD alone. The other filter exports of each recording would repeat the same underlying audio. All eight URTI fitting patients came from ICBHI. [KAUH v3, Mohammad Fraiwan](https://doi.org/10.17632/jwyy9np4gv.3)
+
+We then scored both saved checkpoints on 560 extended-filter BRACETS recordings from 40 people. Both models could still predict URTI. External balanced accuracy averages COPD and Healthy recall because these are the two diagnoses represented in this cohort. A URTI prediction counts as a miss. [BRACETS v1, Pessoa et al.](https://doi.org/10.17632/f43c7snks5.1)
+
+| Fitting cohort | BRACETS COPD correct | BRACETS Healthy correct | Balanced accuracy | Balanced accuracy, equal weight per patient within diagnosis |
+|---|---:|---:|---:|---:|
+| ICBHI | 314/384 | 1/176 | 41.2% | 41.3% |
+| ICBHI + KAUH | 0/384 | 176/176 | 50.0% | 50.0% |
+
+![BRACETS recall by true diagnosis. The expanded model predicted Healthy on every recording.](results/figures/bracets_recall.svg)
+
+The expanded model reached 50% by calling every external recording Healthy. The original model also struggled, identifying only one Healthy recording across eight Healthy participants. All eight came from Thessaloniki, which supplied six COPD participants as well. Aveiro supplied another 26 COPD participants. Site and diagnosis are associated, and these results from one training seed cannot establish the cause of the errors. [Site breakdown](results/mfcc_kauh/bracets_metrics.json) · [Paired external predictions](results/mfcc_kauh/bracets_predictions.csv)
+
+The combined manifest records the split, source, source-specific patient ID, audio path, original external archive member, and two SHA-256 fingerprints for each recording. All 1,455 files had distinct hashes both as supplied and after mono conversion, resampling and peak normalization. Subject IDs are local to each database, so the audit cannot establish cross-database patient identity. [Combined manifest](../../data/metadata/icbhi_kauh_bracets.csv) · [Expanded checkpoint and ICBHI results](results/mfcc_kauh/)
+
+### Reproduce the external-data experiment
+
+Prepare the ICBHI feature cache using the commands below under “Reproduce the runs.” From this experiment directory, download the original archives into the ignored `data/external` directory at the repository root. The BRACETS archive is 4.83 GB. Both publishers distribute their datasets under CC BY 4.0. [KAUH source files](https://data.mendeley.com/datasets/jwyy9np4gv/3) · [BRACETS source files](https://data.mendeley.com/datasets/f43c7snks5/1)
+
+```powershell
+$externalDir = "../../data/external"
+New-Item -ItemType Directory -Force $externalDir | Out-Null
+$publicFiles = "https://data.mendeley.com/public-files/datasets"
+curl.exe -fL --retry 3 "$publicFiles/jwyy9np4gv/files/99d7bd63-eb5d-4000-9c2a-a8dd31168cbc/file_downloaded" -o "$externalDir/KAUH.zip"
+curl.exe -fL --retry 3 "$publicFiles/jwyy9np4gv/files/bd290409-a700-4c03-ac0f-528c81d8e5c4/file_downloaded" -o "$externalDir/KAUH.xlsx"
+curl.exe -fL --retry 3 "$publicFiles/f43c7snks5/files/52fe6b8b-35e6-4b0a-856f-848b262b524c/file_downloaded" -o "$externalDir/BRACETS.zip"
+.\.venv\Scripts\python external_data.py
+.\.venv\Scripts\python train.py mfcc_kauh
+.\.venv\Scripts\python evaluate.py mfcc_kauh
+.\.venv\Scripts\python external_evaluate.py
+```
+
+The preparation script extracts the selected WAVs and caches both MFCC and CQCC matrices. The external comparison reads the saved ICBHI-only checkpoint and the separately trained KAUH checkpoint. To verify the rebuilt cohort against the committed manifest, run `git diff --exit-code -- ../../data/metadata/icbhi_kauh_bracets.csv`.
+
 ## Results
 
 ![Macro-F1 on official and unseen-patient recordings for CQCC, MFCC, and an always-COPD baseline.](results/figures/macro_f1.svg)

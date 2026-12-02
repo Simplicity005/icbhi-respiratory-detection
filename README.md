@@ -31,6 +31,8 @@ The three models ask what information the recording needs to retain. The Random 
 
 ## Project data
 
+The 2D CNN owner also tested a larger fitting cohort with 44 KAUH patients and evaluated both MFCC checkpoints on 40 BRACETS participants. The ICBHI-only checkpoint scored higher on the official test and remains the team comparison entry. The 2D CNN README includes dataset downloads, a recall graph, and the commands to reproduce the experiment. [External-data experiment](experiments/cnn_2d/README.md#adding-kauh-training-patients-and-testing-on-bracets)
+
 - [ICBHI_final_database](ICBHI_final_database/) contains 920 WAV recordings (2.18 GB) and their 920 breath-cycle annotation files. The WAVs use Git LFS.
 - [Metadata](data/metadata/) contains the official labels, split, demographics, and filename corrections.
 - [Processed tables](data/processed/) contain the existing patient, recording, and cycle summaries and segmentation metadata.

@@ -101,12 +101,35 @@ def main():
     audit = RESULTS / "mfcc_trials" / "device_audit.csv"
     if audit.exists():
         figures.append(("mfcc_trials", trial_graph(audit)))
+    external = RESULTS / "mfcc_kauh" / "bracets_metrics.json"
+    if external.exists():
+        figures.append(("bracets_recall", external_recall_graph(json.loads(external.read_text()))))
     for name, figure in figures:
         ax = figure.axes[0]
         ax.set_axisbelow(True)
         ax.grid(axis="y", color="#dce2e5", linewidth=0.7)
         figure.savefig(dest / f"{name}.svg", metadata={"Date": None})
         plt.close(figure)
+
+
+def external_recall_graph(report):
+    fig, ax = plt.subplots(figsize=(8.3, 4.6), layout="constrained")
+    labels = ["COPD", "Healthy"]
+    for run, title, offset, color in [("mfcc", "ICBHI training", -0.18, FEATURES["mfcc"]),
+                                      ("mfcc_kauh", "ICBHI + KAUH training", 0.18, "#88461d")]:
+        groups = report[run]["overall"]["classes"]
+        bars = ax.bar([i + offset for i in range(len(labels))], [groups[k]["recall"] for k in labels],
+                      width=0.34, color=color, label=title)
+        ax.bar_label(bars, labels=[f"{groups[k]['predicted_counts'][k]}/{groups[k]['recordings']}"
+                                   for k in labels], padding=4)
+    ax.set_xticks(range(len(labels)), [f"{k} ({report['mfcc']['overall']['classes'][k]['patients']} patients)"
+                                      for k in labels])
+    ax.set_ylim(0, 1.17)
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+    ax.set_ylabel("Recording-level recall")
+    ax.set_title("Which BRACETS recordings did each model identify?", loc="left")
+    ax.legend(loc="upper center", ncols=2, bbox_to_anchor=(0.5, -0.09))
+    return fig
 
 
 def trial_graph(audit):
