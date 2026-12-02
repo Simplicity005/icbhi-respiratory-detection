@@ -11,8 +11,8 @@ Test whether a temporal 1D CNN can use the ordering of acoustic frames within a 
 - **Network (`RecordingCNN1D`):**
   1. `Conv1d(20, 32, k=5, pad=2)` → `GroupNorm(4, 32)` → `ReLU` → `MaxPool1d(2)`
   2. `Conv1d(32, 64, k=5, pad=2)` → `GroupNorm(8, 64)` → `ReLU` → `MaxPool1d(2)`
-  3. `Conv1d(64, 96, k=3, pad=1)` → `GroupNorm(8, 96)` → `ReLU` → `AdaptiveAvgPool1d(2)` → `Flatten` (`192`-d)
-  4. `Dropout(0.2)` → `Linear(192, 3)`
+  3. `Conv1d(64, 128, k=3, pad=1)` → `GroupNorm(8, 128)` → `ReLU` → `AdaptiveAvgPool1d(1)` → `Flatten` (`128`-d)
+  4. `Dropout(0.2)` → `Linear(128, 3)`
 - **Training:** CPU PyTorch, seed `42`, batch size `12`, `WeightedRandomSampler` with class-weight exponent `0.5` (square-root patient weighting), `AdamW(lr=1e-3, weight_decay=1e-3)`, max `25` epochs, early stopping patience `6`.
 - **Checkpoint selection:** First epoch achieving the highest validation macro-F1.
 
@@ -68,3 +68,17 @@ Handoff files exported to:
 - [`results/cqcc_predictions.csv`](results/cqcc_predictions.csv) & [`results/cqcc_metrics.json`](results/cqcc_metrics.json)
 - [`results/mfcc_predictions.csv`](results/mfcc_predictions.csv) & [`results/mfcc_metrics.json`](results/mfcc_metrics.json)
 - [`results/shuffle_control/`](results/shuffle_control/)
+
+## Figures
+
+Run `python experiments/cnn_1d/plot_results.py` to regenerate (`.svg` and `.png` under `results/figures/`):
+
+![1D CNN macro-F1 comparison](results/figures/macro_f1.svg)
+
+![1D CNN recall by diagnosis](results/figures/diagnosis_recall.svg)
+
+![1D CNN training and validation curves](results/figures/validation_curves.svg)
+
+![1D CNN timing control](results/figures/timing_control.svg)
+
+![1D CNN confusion matrices](results/figures/confusion_matrices.svg)

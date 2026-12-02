@@ -9,7 +9,7 @@ import numpy as np
 import torch
 from sklearn.metrics import confusion_matrix, f1_score, recall_score
 
-from features import COEFFICIENTS, LABELS, SEED, extract, read_manifest
+from features import LABELS, SEED, extract, read_manifest
 from model import RecordingCNN1D, windows
 from train import RUNS, dataset, predict, read_matrices, run_settings
 
