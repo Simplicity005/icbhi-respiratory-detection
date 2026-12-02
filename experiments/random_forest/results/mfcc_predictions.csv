@@ -34,7 +34,7 @@ recording_name,patient_id,true_diagnosis,predicted_diagnosis
 124_1b1_Lr_sc_Litt3200,124,COPD,COPD
 124_1b1_Pl_sc_Litt3200,124,COPD,COPD
 124_1b1_Pr_sc_Litt3200,124,COPD,COPD
-126_1b1_Al_sc_Meditron,126,Healthy,COPD
+126_1b1_Al_sc_Meditron,126,Healthy,URTI
 133_2p2_Al_mc_AKGC417L,133,COPD,COPD
 133_2p2_Ar_mc_AKGC417L,133,COPD,COPD
 133_2p2_Pl_mc_AKGC417L,133,COPD,COPD
@@ -285,7 +285,7 @@ recording_name,patient_id,true_diagnosis,predicted_diagnosis
 185_1b1_Lr_sc_Litt3200,185,COPD,COPD
 185_1b1_Pl_sc_Litt3200,185,COPD,COPD
 185_1b1_Pr_sc_Litt3200,185,COPD,COPD
-187_1b1_Ll_sc_Meditron,187,Healthy,COPD
+187_1b1_Ll_sc_Meditron,187,Healthy,URTI
 194_1b1_Lr_sc_Meditron,194,Healthy,COPD
 194_1b1_Pr_sc_Meditron,194,Healthy,COPD
 195_1b1_Al_sc_Litt3200,195,COPD,COPD

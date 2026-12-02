@@ -23,18 +23,24 @@ show about class weighting.
 
 ## Test results
 
-| Features | Official macro-F1 | Official recall (COPD, Healthy, URTI) | Unseen macro-F1 | Unseen recall (COPD, Healthy, URTI) |
-|---|---:|---|---:|---|
-| [CQCC](results/cqcc_predictions.csv) | 0.3231 | 349/349, 0/17, 0/7 | 0.3228 | 337/337, 0/17, 0/7 |
-| [MFCC](results/mfcc_predictions.csv) | 0.3223 | 349/349, 0/17, 0/7 | 0.3219 | 337/337, 0/17, 0/7 |
+| Features | Variant | Official macro-F1 | Official recall (COPD, Healthy, URTI) | Unseen macro-F1 | Unseen recall (COPD, Healthy, URTI) |
+|---|---|---:|---|---:|---|
+| [CQCC baseline](results/baseline/cqcc_predictions.csv) | Unweighted | 0.3231 | 349/349, 0/17, 0/7 | 0.3228 | 337/337, 0/17, 0/7 |
+| [CQCC](results/cqcc_predictions.csv) | Patient-weighted 5-fold CV (`patient_equal_leaf2`) | **0.4435** | 349/349, 1/17, 1/7 | **0.4432** | 337/337, 1/17, 1/7 |
+| [MFCC baseline](results/baseline/mfcc_predictions.csv) | Unweighted | 0.3223 | 349/349, 0/17, 0/7 | 0.3219 | 337/337, 0/17, 0/7 |
+| [MFCC](results/mfcc_predictions.csv) | Patient-weighted 5-fold CV (`patient_equal_leaf2`) | 0.3231 | 349/349, 0/17, 0/7 | 0.3228 | 337/337, 0/17, 0/7 |
 
-The MFCC forest predicted COPD for all 373 test recordings. The CQCC forest
-also favored COPD, with its only two URTI predictions coming from Healthy
-recordings. Neither forest correctly identified any Healthy or URTI test
-recording. The official view has 373 recordings from 45 patients. The unseen
-view has 361 recordings from 43 patients after excluding patients 156 and 218.
-The full confusion matrices and class counts are in the [CQCC metrics](results/cqcc_metrics.json)
-and [MFCC metrics](results/mfcc_metrics.json).
+Switching from unweighted recording-level trees to patient-weighted 5-fold CV (`1 / (patient_recordings * class_patients)` with `min_samples_leaf=2, max_depth=10`) raised CQCC official macro-F1 from **0.3231 → 0.4435** (identifying 1/17 Healthy and 1/7 URTI with 0 COPD false alarms). MFCC recording-level mean+std summaries still struggle on the minority classes (0.3928 OOF, 0.3231 official test), illustrating why retaining temporal sequences in the 1D and 2D CNNs matters.
+
+### Figures
+
+Run `python experiments/random_forest/plot_results.py` to regenerate:
+
+![Random Forest macro-F1 comparison](results/figures/macro_f1.svg)
+
+![Random Forest recall by diagnosis](results/figures/diagnosis_recall.svg)
+
+![Random Forest confusion matrices](results/figures/confusion_matrices.svg)
 
 ## Implementation and handoff
 

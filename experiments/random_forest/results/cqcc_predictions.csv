@@ -27,14 +27,14 @@ recording_name,patient_id,true_diagnosis,predicted_diagnosis
 118_1b1_Pl_sc_Litt3200,118,COPD,COPD
 118_1b1_Pr_sc_Litt3200,118,COPD,COPD
 119_1b1_Ar_sc_Meditron,119,URTI,COPD
-123_1b1_Al_sc_Meditron,123,Healthy,URTI
+123_1b1_Al_sc_Meditron,123,Healthy,COPD
 124_1b1_Al_sc_Litt3200,124,COPD,COPD
 124_1b1_Ar_sc_Litt3200,124,COPD,COPD
 124_1b1_Ll_sc_Litt3200,124,COPD,COPD
 124_1b1_Lr_sc_Litt3200,124,COPD,COPD
 124_1b1_Pl_sc_Litt3200,124,COPD,COPD
 124_1b1_Pr_sc_Litt3200,124,COPD,COPD
-126_1b1_Al_sc_Meditron,126,Healthy,URTI
+126_1b1_Al_sc_Meditron,126,Healthy,Healthy
 133_2p2_Al_mc_AKGC417L,133,COPD,COPD
 133_2p2_Ar_mc_AKGC417L,133,COPD,COPD
 133_2p2_Pl_mc_AKGC417L,133,COPD,COPD
@@ -158,7 +158,7 @@ recording_name,patient_id,true_diagnosis,predicted_diagnosis
 160_2b4_Pl_mc_AKGC417L,160,COPD,COPD
 160_2b4_Pr_mc_AKGC417L,160,COPD,COPD
 160_2b4_Tc_mc_AKGC417L,160,COPD,COPD
-165_1b1_Ar_sc_Meditron,165,URTI,COPD
+165_1b1_Ar_sc_Meditron,165,URTI,URTI
 165_1b1_Pl_sc_Meditron,165,URTI,COPD
 165_1b1_Pr_sc_Meditron,165,URTI,COPD
 170_1b2_Al_mc_AKGC417L,170,COPD,COPD
