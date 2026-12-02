@@ -16,19 +16,21 @@ from model import RecordingCNN, collate, feature_stats, windows
 
 RESULTS = HERE / "results"
 BATCH_SIZE = 12
-RUNS = ("cqcc", "mfcc", "mfcc_equal", "mfcc_kauh")
+RUNS = ("cqcc", "cqcc_equal", "mfcc", "mfcc_equal", "mfcc_kauh")
 
 
 def run_settings(run):
     """Return the feature, class-weight exponent, and artifact directory."""
+    if run == "cqcc_equal":
+        return "cqcc", 1.0, RESULTS / "cqcc_equal"
+    if run == "cqcc":
+        return "cqcc", 0.5, RESULTS
     if run == "mfcc_equal":
         return "mfcc", 1.0, RESULTS / "mfcc_equal"
     if run == "mfcc":
         return "mfcc", 0.5, RESULTS
     if run == "mfcc_kauh":
         return "mfcc", 0.5, RESULTS / "mfcc_kauh"
-    if run == "cqcc":
-        return "cqcc", 1.0, RESULTS
     raise ValueError(f"Unknown run: {run}")
 
 

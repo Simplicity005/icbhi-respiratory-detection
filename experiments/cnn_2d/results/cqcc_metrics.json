@@ -2,21 +2,21 @@
   "official_test": {
     "recordings": 373,
     "patients": 45,
-    "macro_f1": 0.2922374429223744,
-    "accuracy": 0.7721179624664879,
+    "macro_f1": 0.500428249821159,
+    "accuracy": 0.7962466487935657,
     "classes": {
       "COPD": {
-        "recall": 0.8252148997134671,
+        "recall": 0.8223495702005731,
         "recordings": 349,
         "patients": 27
       },
       "Healthy": {
-        "recall": 0.0,
+        "recall": 0.47058823529411764,
         "recordings": 17,
         "patients": 14
       },
       "URTI": {
-        "recall": 0.0,
+        "recall": 0.2857142857142857,
         "recordings": 7,
         "patients": 4
       }
@@ -28,40 +28,40 @@
     ],
     "confusion_matrix_true_by_predicted": [
       [
-        288,
+        287,
         0,
-        61
+        62
       ],
       [
-        13,
-        0,
-        4
+        2,
+        8,
+        7
       ],
       [
-        7,
-        0,
-        0
+        1,
+        4,
+        2
       ]
     ]
   },
   "unseen_patients": {
     "recordings": 361,
     "patients": 43,
-    "macro_f1": 0.29186351706036745,
-    "accuracy": 0.7700831024930748,
+    "macro_f1": 0.5007495825575227,
+    "accuracy": 0.7950138504155124,
     "classes": {
       "COPD": {
-        "recall": 0.8249258160237388,
+        "recall": 0.8219584569732937,
         "recordings": 337,
         "patients": 25
       },
       "Healthy": {
-        "recall": 0.0,
+        "recall": 0.47058823529411764,
         "recordings": 17,
         "patients": 14
       },
       "URTI": {
-        "recall": 0.0,
+        "recall": 0.2857142857142857,
         "recordings": 7,
         "patients": 4
       }
@@ -73,19 +73,19 @@
     ],
     "confusion_matrix_true_by_predicted": [
       [
-        278,
+        277,
         0,
-        59
+        60
       ],
       [
-        13,
-        0,
-        4
+        2,
+        8,
+        7
       ],
       [
-        7,
-        0,
-        0
+        1,
+        4,
+        2
       ]
     ]
   }
