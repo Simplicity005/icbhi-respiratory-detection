@@ -41,6 +41,7 @@ Use the official recording name without the file extension. Use the exact diagno
 | 2D CNN | MFCC, square-root sampling (`v1`) | 0.5186 | 324/349, 7/17, 2/7 | 0.5194 | 313/337, 7/17, 2/7 |
 | 2D CNN | MFCC, `v2` (CoordConv + stats pool + SpecAugment) | 0.5310 | 337/349, 8/17, 1/7 | 0.5306 | 325/337, 8/17, 1/7 |
 | 2D CNN | MFCC, 5-fold `v2` ensemble (raw) | **0.5887** | 334/349, 7/17, 4/7 | **0.5883** | 322/337, 7/17, 4/7 |
+| Pretrained 2D MIL | Log-Mel + $\Delta$ + $\Delta^2$, MobileNetV3-Small 5-fold | 0.5353 | 315/349, 10/17, 2/7 | 0.5358 | 304/337, 10/17, 2/7 |
 
 The official view covers 373 recordings from 45 patients, and the unseen view covers 361 recordings from 43 patients. Use the two equal-sampling 2D CNN rows to discuss feature choice, and the two MFCC rows to discuss sampling. [CQCC metrics](../experiments/cnn_2d/results/cqcc_metrics.json) · [Original MFCC metrics](../experiments/cnn_2d/results/mfcc_equal/mfcc_metrics.json) · [Updated MFCC metrics](../experiments/cnn_2d/results/mfcc_metrics.json)
 

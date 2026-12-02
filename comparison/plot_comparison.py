@@ -31,36 +31,43 @@ def load_models():
     c2_v1_mfcc = json.loads((REPO / "experiments/cnn_2d/results/mfcc_metrics.json").read_text())
     c2_v2_cqcc = json.loads((REPO / "experiments/cnn_2d/results/v2/cqcc_metrics.json").read_text())
     c2_ens_mfcc = json.loads((REPO / "experiments/cnn_2d/results/ensemble/mfcc_metrics.json").read_text())["raw_ensemble"]
+    pre_2d = json.loads((REPO / "experiments/pretrained_2d/results/logmel_delta_metrics.json").read_text())
     return {
         "Random Forest": {"cqcc": rf_cqcc, "mfcc": rf_mfcc},
         "1D CNN": {"cqcc": c1_cqcc, "mfcc": c1_mfcc},
         "2D CNN (v1)": {"cqcc": c2_v1_cqcc, "mfcc": c2_v1_mfcc},
         "2D CNN (best)": {"cqcc": c2_v2_cqcc, "mfcc": c2_ens_mfcc},
+        "Pretrained 2D MIL": {"logmel_delta": pre_2d},
     }
 
 
 def all_models_macro_f1(models):
-    fig, ax = plt.subplots(figsize=(9.5, 4.8), layout="constrained")
-    families = list(models.keys())
-    x = np.arange(len(families))
-    cqcc_off = [models[m]["cqcc"]["official_test"]["macro_f1"] for m in families]
-    mfcc_off = [models[m]["mfcc"]["official_test"]["macro_f1"] for m in families]
-    cqcc_uns = [models[m]["cqcc"]["unseen_patients"]["macro_f1"] for m in families]
-    mfcc_uns = [models[m]["mfcc"]["unseen_patients"]["macro_f1"] for m in families]
+    fig, ax = plt.subplots(figsize=(10.2, 4.9), layout="constrained")
+    cqcc_mfcc_fams = ["Random Forest", "1D CNN", "2D CNN (v1)", "2D CNN (best)"]
+    x = np.arange(len(cqcc_mfcc_fams))
+    cqcc_off = [models[m]["cqcc"]["official_test"]["macro_f1"] for m in cqcc_mfcc_fams]
+    mfcc_off = [models[m]["mfcc"]["official_test"]["macro_f1"] for m in cqcc_mfcc_fams]
+    cqcc_uns = [models[m]["cqcc"]["unseen_patients"]["macro_f1"] for m in cqcc_mfcc_fams]
+    mfcc_uns = [models[m]["mfcc"]["unseen_patients"]["macro_f1"] for m in cqcc_mfcc_fams]
 
     w = 0.19
     b1 = ax.bar(x - 1.5 * w, cqcc_off, width=w * 0.92, color="#88461d", label="CQCC · Official test")
     b2 = ax.bar(x - 0.5 * w, cqcc_uns, width=w * 0.92, color="#c89f81", label="CQCC · Unseen patients")
     b3 = ax.bar(x + 0.5 * w, mfcc_off, width=w * 0.92, color="#086a84", label="MFCC · Official test")
     b4 = ax.bar(x + 1.5 * w, mfcc_uns, width=w * 0.92, color="#7ab2c2", label="MFCC · Unseen patients")
-    for bars in (b1, b2, b3, b4):
+
+    pre = models["Pretrained 2D MIL"]["logmel_delta"]
+    b5 = ax.bar([4 - 0.5 * w], [pre["official_test"]["macro_f1"]], width=w * 0.92, color="#2a9d8f", label="Log-Mel+Δ+Δ² · Official")
+    b6 = ax.bar([4 + 0.5 * w], [pre["unseen_patients"]["macro_f1"]], width=w * 0.92, color="#84c7be", label="Log-Mel+Δ+Δ² · Unseen")
+
+    for bars in (b1, b2, b3, b4, b5, b6):
         ax.bar_label(bars, fmt="%.3f", padding=3, fontsize=8.5)
     ax.axhline(0.3223, color="#66717b", linestyle="--", linewidth=1.2, label="Always predict COPD (0.322)")
-    ax.set_xticks(x, families)
+    ax.set_xticks(range(5), [*cqcc_mfcc_fams, "Pretrained\n2D MIL"])
     ax.set_ylim(0, 0.72)
     ax.set_ylabel("Macro-F1")
-    ax.set_title("Cross-model comparison: Random Forest vs 1D CNN vs 2D CNN", loc="left")
-    ax.legend(ncols=3, loc="upper center", bbox_to_anchor=(0.5, -0.14))
+    ax.set_title("Cross-model comparison: RF vs 1D CNN vs 2D CNN vs Pretrained 2D MIL", loc="left")
+    ax.legend(ncols=4, loc="upper center", bbox_to_anchor=(0.5, -0.15), fontsize=9.5)
     ax.set_axisbelow(True)
     ax.grid(axis="y", color="#dce2e5", linewidth=0.7)
     return fig
@@ -69,10 +76,11 @@ def all_models_macro_f1(models):
 def recall_heatmap(models):
     row_labels = []
     matrix = []
-    for fam in models:
-        for feat in ("cqcc", "mfcc"):
-            d = models[fam][feat]["official_test"]
-            row_labels.append(f"{fam} · {feat.upper()}")
+    for fam, feats in models.items():
+        for feat, rep in feats.items():
+            d = rep["official_test"]
+            pretty = "Log-Mel+Δ+Δ²" if feat == "logmel_delta" else feat.upper()
+            row_labels.append(f"{fam} · {pretty}")
             matrix.append([
                 d["classes"]["COPD"]["recall"],
                 d["classes"]["Healthy"]["recall"],
