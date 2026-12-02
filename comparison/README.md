@@ -27,8 +27,10 @@ Use the official recording name without the file extension. Use the exact diagno
 
 | Model | Features and training | Official macro-F1 | Official recall (COPD, Healthy, URTI) | Unseen macro-F1 | Unseen recall (COPD, Healthy, URTI) |
 |---|---|---:|---|---:|---|
-| Random Forest | CQCC | — | — | — | — |
-| Random Forest | MFCC | — | — | — | — |
+| Random Forest | CQCC, baseline (unweighted) | 0.3231 | 349/349, 0/17, 0/7 | 0.3228 | 337/337, 0/17, 0/7 |
+| Random Forest | CQCC, patient-weighted 5-fold CV | **0.4435** | 349/349, 1/17, 1/7 | **0.4432** | 337/337, 1/17, 1/7 |
+| Random Forest | MFCC, baseline (unweighted) | 0.3223 | 349/349, 0/17, 0/7 | 0.3219 | 337/337, 0/17, 0/7 |
+| Random Forest | MFCC, patient-weighted 5-fold CV | 0.3231 | 349/349, 0/17, 0/7 | 0.3228 | 337/337, 0/17, 0/7 |
 | 1D CNN | CQCC, square-root sampling | 0.5222 | 340/349, 7/17, 1/7 | 0.5275 | 330/337, 7/17, 1/7 |
 | 1D CNN | MFCC, square-root sampling | 0.5463 | 336/349, 8/17, 2/7 | 0.5459 | 324/337, 8/17, 2/7 |
 | 2D CNN | CQCC, equal sampling | 0.2922 | 288/349, 0/17, 0/7 | 0.2919 | 278/337, 0/17, 0/7 |
@@ -40,4 +42,14 @@ Use the official recording name without the file extension. Use the exact diagno
 | 2D CNN | MFCC, `v2` (CoordConv + stats pool + SpecAugment) | 0.5310 | 337/349, 8/17, 1/7 | 0.5306 | 325/337, 8/17, 1/7 |
 | 2D CNN | MFCC, 5-fold `v2` ensemble (raw) | **0.5887** | 334/349, 7/17, 4/7 | **0.5883** | 322/337, 7/17, 4/7 |
 
-Dashes indicate pending results. The official view covers 373 recordings from 45 patients, and the unseen view covers 361 recordings from 43 patients. Use the two equal-sampling 2D CNN rows to discuss feature choice, and the two MFCC rows to discuss sampling. [CQCC metrics](../experiments/cnn_2d/results/cqcc_metrics.json) · [Original MFCC metrics](../experiments/cnn_2d/results/mfcc_equal/mfcc_metrics.json) · [Updated MFCC metrics](../experiments/cnn_2d/results/mfcc_metrics.json)
+The official view covers 373 recordings from 45 patients, and the unseen view covers 361 recordings from 43 patients. Use the two equal-sampling 2D CNN rows to discuss feature choice, and the two MFCC rows to discuss sampling. [CQCC metrics](../experiments/cnn_2d/results/cqcc_metrics.json) · [Original MFCC metrics](../experiments/cnn_2d/results/mfcc_equal/mfcc_metrics.json) · [Updated MFCC metrics](../experiments/cnn_2d/results/mfcc_metrics.json)
+
+## Comparison figures
+
+Run `python comparison/plot_comparison.py` from the repository root to regenerate these charts (both `.svg` and `.png` are saved under `comparison/figures/`).
+
+![Cross-model macro-F1 comparison](figures/all_models_macro_f1.svg)
+
+![Per-class recall and macro-F1 heatmap across all models](figures/all_models_recall_heatmap.svg)
+
+![Dataset class imbalance and stethoscope device confounding](figures/dataset_overview.svg)
