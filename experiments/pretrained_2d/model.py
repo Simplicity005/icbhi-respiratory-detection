@@ -103,19 +103,25 @@ def collate(recordings):
 
 
 class PretrainedMIL2D(nn.Module):
-    """Pretrained MobileNetV3-Small backbone with Gated Attention MIL over recording windows."""
+    """Pretrained MobileNetV3-Small (frequency-preserving strides) + Gated Attention MIL."""
 
-    def __init__(self, classes=3, *, pretrained=True, freeze_stages=4):
+    def __init__(self, classes=3, *, pretrained=True, freeze_stages=4, preserve_freq=True):
         super().__init__()
         weights = MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
         backbone = mobilenet_v3_small(weights=weights)
         self.features = backbone.features
-        self.pool = nn.AdaptiveAvgPool2d(1)
+        if preserve_freq:
+            # Reduce vertical stride from 32x -> 16x so 40 mel bins keep 3 freq bands instead of 1.
+            self.features[1].block[0][0].stride = (1, 2)
+            self.pool = nn.AdaptiveAvgPool2d((2, 1))
+            embed_dim = 576 * 2
+        else:
+            self.pool = nn.AdaptiveAvgPool2d(1)
+            embed_dim = 576
         for idx, block in enumerate(self.features):
             if idx < freeze_stages:
                 for p in block.parameters():
                     p.requires_grad = False
-        embed_dim = 576
         # Gated Attention MIL (Ilse et al., 2018)
         self.attn_v = nn.Linear(embed_dim, 64)
         self.attn_u = nn.Linear(embed_dim, 64)
@@ -128,7 +134,7 @@ class PretrainedMIL2D(nn.Module):
             nn.Linear(embed_dim, classes),
         )
 
-    def forward(self, patches, weights, owner, recording_count):
+    def pooled_embedding(self, patches, weights, owner, recording_count):
         h = self.pool(self.features(patches)).flatten(1)
         gate = torch.tanh(self.attn_v(h)) * torch.sigmoid(self.attn_u(h))
         scores = self.attn_w(gate).flatten() + weights.clamp_min(1e-6).log()
@@ -139,4 +145,7 @@ class PretrainedMIL2D(nn.Module):
         attn_weights = mass / totals[owner]
         pooled = h.new_zeros((recording_count, h.shape[1]))
         pooled.index_add_(0, owner, h * attn_weights[:, None])
-        return self.classifier(pooled)
+        return pooled
+
+    def forward(self, patches, weights, owner, recording_count):
+        return self.classifier(self.pooled_embedding(patches, weights, owner, recording_count))

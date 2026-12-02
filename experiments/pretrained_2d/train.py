@@ -31,7 +31,7 @@ HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 LOGMEL_CACHE = REPO / "experiments" / "cnn_2d" / "cache" / "logmel"
 FOLDS = 5
-EPOCHS = 14
+EPOCHS = 11
 MIN_EPOCH = 4
 BATCH_SIZE = 12
 
@@ -71,10 +71,10 @@ def predict_logits(model, examples):
     return torch.cat(logits, dim=0)
 
 
-def training_loader(rows, train_set, seed):
+def training_loader(rows, train_set, seed, exponent=0.35):
     recs_per_patient = Counter(r["patient_id"] for r in rows)
     patients_per_label = Counter(label for label, _ in {(r["diagnosis"], r["patient_id"]) for r in rows})
-    weights = [1.0 / (patients_per_label[r["diagnosis"]] ** 0.5 * recs_per_patient[r["patient_id"]]) for r in rows]
+    weights = [1.0 / (patients_per_label[r["diagnosis"]] ** exponent * recs_per_patient[r["patient_id"]]) for r in rows]
     sampler = WeightedRandomSampler(weights, len(rows), generator=torch.Generator().manual_seed(seed))
     return DataLoader(train_set, batch_size=BATCH_SIZE, sampler=sampler, collate_fn=collate)
 
@@ -82,13 +82,14 @@ def training_loader(rows, train_set, seed):
 def fit_fold(fold_idx, fit_rows, fit_specs, val_rows, val_specs):
     seed = SEED + fold_idx
     torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
     mean, std = channel_stats(fit_specs)
     fit_labels = [LABELS.index(r["diagnosis"]) for r in fit_rows]
     train_set = AugmentedSpecDataset(fit_specs, fit_labels, mean, std, seed=seed)
     val_set = make_eval_dataset(val_rows, val_specs, mean, std)
-    loader = training_loader(fit_rows, train_set, seed)
+    loader = training_loader(fit_rows, train_set, seed, exponent=0.35)
 
-    model = PretrainedMIL2D(len(LABELS), pretrained=True, freeze_stages=4)
+    model = PretrainedMIL2D(len(LABELS), pretrained=True, freeze_stages=4, preserve_freq=True)
     backbone_params = [p for n, p in model.named_parameters() if n.startswith("features.") and p.requires_grad]
     head_params = [p for n, p in model.named_parameters() if not n.startswith("features.") and p.requires_grad]
     optimizer = torch.optim.AdamW([
@@ -101,14 +102,23 @@ def fit_fold(fold_idx, fit_rows, fit_specs, val_rows, val_specs):
     best_f1, best_epoch, best_state, best_logits = -1.0, 0, None, None
     for epoch in range(1, EPOCHS + 1):
         model.train()
-        total_loss = 0.0
         for patches, weights, owner, labels in loader:
             optimizer.zero_grad()
-            logits = model(patches, weights, owner, len(labels))
-            loss = nn.functional.cross_entropy(logits, labels, label_smoothing=0.05)
+            emb = model.pooled_embedding(patches, weights, owner, len(labels))
+            if len(labels) > 1 and rng.random() < 0.5:
+                lam = float(rng.beta(0.3, 0.3))
+                perm = torch.randperm(len(labels))
+                mixed_emb = lam * emb + (1.0 - lam) * emb[perm]
+                logits = model.classifier(mixed_emb)
+                loss = (
+                    lam * nn.functional.cross_entropy(logits, labels, label_smoothing=0.05)
+                    + (1.0 - lam) * nn.functional.cross_entropy(logits, labels[perm], label_smoothing=0.05)
+                )
+            else:
+                logits = model.classifier(emb)
+                loss = nn.functional.cross_entropy(logits, labels, label_smoothing=0.05)
             loss.backward()
             optimizer.step()
-            total_loss += loss.item() * len(labels)
         scheduler.step()
         if epoch >= MIN_EPOCH:
             val_logits = predict_logits(model, val_set)
@@ -182,7 +192,9 @@ def main():
     unseen_rows = [r for r in test_rows if r["patient_id"] not in training_ids]
 
     RESULTS.mkdir(parents=True, exist_ok=True)
-    torch.save(dict(labels=list(LABELS), folds=fold_ckpts), RESULTS / "mobilenetv3_mil_ensemble.pt")
+    torch.save(dict(labels=list(LABELS), preserve_freq=True, folds=fold_ckpts,
+                    oof_logits=oof_logits, test_logits=test_logits),
+               RESULTS / "mobilenetv3_mil_ensemble.pt")
     with (RESULTS / "logmel_delta_predictions.csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=test_rows[0], lineterminator="\n")
         writer.writeheader()
