@@ -1,0 +1,92 @@
+{
+  "official_test": {
+    "recordings": 373,
+    "patients": 45,
+    "macro_f1": 0.4254154447702834,
+    "accuracy": 0.8230563002680965,
+    "classes": {
+      "COPD": {
+        "recall": 0.8595988538681948,
+        "recordings": 349,
+        "patients": 27
+      },
+      "Healthy": {
+        "recall": 0.17647058823529413,
+        "recordings": 17,
+        "patients": 14
+      },
+      "URTI": {
+        "recall": 0.5714285714285714,
+        "recordings": 7,
+        "patients": 4
+      }
+    },
+    "confusion_matrix_labels": [
+      "COPD",
+      "Healthy",
+      "URTI"
+    ],
+    "confusion_matrix_true_by_predicted": [
+      [
+        300,
+        35,
+        14
+      ],
+      [
+        8,
+        3,
+        6
+      ],
+      [
+        3,
+        0,
+        4
+      ]
+    ]
+  },
+  "unseen_patients": {
+    "recordings": 361,
+    "patients": 43,
+    "macro_f1": 0.4255179877299693,
+    "accuracy": 0.8199445983379502,
+    "classes": {
+      "COPD": {
+        "recall": 0.857566765578635,
+        "recordings": 337,
+        "patients": 25
+      },
+      "Healthy": {
+        "recall": 0.17647058823529413,
+        "recordings": 17,
+        "patients": 14
+      },
+      "URTI": {
+        "recall": 0.5714285714285714,
+        "recordings": 7,
+        "patients": 4
+      }
+    },
+    "confusion_matrix_labels": [
+      "COPD",
+      "Healthy",
+      "URTI"
+    ],
+    "confusion_matrix_true_by_predicted": [
+      [
+        289,
+        34,
+        14
+      ],
+      [
+        8,
+        3,
+        6
+      ],
+      [
+        3,
+        0,
+        4
+      ]
+    ]
+  }
+}
