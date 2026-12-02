@@ -1,56 +1,74 @@
 # Final model comparison
 
-All three teammates complete this comparison after the six prediction files are ready. The [project README](../README.md) defines the disease labels, official split, and validation protocol.
+All three core model families (**Random Forest**, **1D CNN**, **2D CNN**) plus the follow-up **Pretrained 2D Spectrogram MIL** experiment have been evaluated on the exact same shared manifest (`experiments/cnn_2d/recordings.csv`: 851 recordings across **COPD**, **Healthy**, and **URTI**). The [project README](../README.md) defines the disease labels, official split, and validation protocol.
 
-## The story so far
+## Key findings across all experiments
 
-1. **Why accuracy was misleading.** COPD accounts for 349 of 373 official test recordings. Predicting COPD every time scores 93.6% accuracy and zero recall for both Healthy and URTI. That gives the team a reason to report macro-F1 and show the correct counts for each diagnosis.
-2. **What changing the features did.** With the same 2D CNN and equal class sampling, switching from CQCC to MFCC raised official macro-F1 from 0.2922 to 0.4111. CQCC missed every Healthy and URTI recording. MFCC recognized 7 of 17 Healthy recordings and 1 of 7 URTI recordings.
-3. **What changing the training did.** The original MFCC model predicted URTI 70 times and was correct once. A training-side comparison favored gentler class balancing. Retraining with that sampler raised official macro-F1 to 0.5186. The updated model recognized 50 more COPD recordings and one more URTI recording, while Healthy stayed at 7/17. The seven URTI recordings came from four patients. [2D CNN experiment history](../experiments/cnn_2d/README.md#how-the-model-changed)
-4. **What the team still needs to learn.** The forest will show how far recording summaries can go. The 1D CNN will test the value of timing. Once their predictions are available, compare errors on the same recordings and identify which diagnoses account for any performance difference. [Random Forest milestones](../experiments/random_forest/README.md#experiment-milestones) · [1D CNN milestones](../experiments/cnn_1d/README.md#experiment-milestones)
+1. **Why accuracy is misleading.** COPD accounts for 349 of 373 official test recordings (93.6%). Predicting COPD every time scores 93.6% accuracy and 0.3223 macro-F1 (0% Healthy, 0% URTI recall). All comparisons therefore prioritize **macro-F1** alongside per-class recall.
+2. **Temporal information matters.** Recording-level summaries in the Random Forest topped out at **0.4435** (CQCC, patient-weighted 5-fold CV) and **0.3231** (MFCC). Keeping frame sequences in the **1D CNN** jumped to **0.5222** (CQCC) and **0.5463** (MFCC), and upgrading the **2D CNN** (`v2` CoordConv + temporal mean/std pooling + SpecAugment + 5-fold ensembling) reached **0.5934** (CQCC `v2`) and **0.5887** (MFCC 5-fold ensemble).
+3. **Class-balance sampling fixes minority collapse.** Switching from equal-class sampling (`exponent=1.0`) to square-root patient weighting (`exponent=0.5`) lifted 2D CNN CQCC from **0.2922 → 0.5004** and MFCC from **0.4111 → 0.5186**, and patient-weighted 5-fold CV lifted Random Forest CQCC from **0.3231 → 0.4435**.
+4. **Device-diagnosis confounding drives cross-dataset failure.** In ICBHI, `AKGC417L`, `Litt3200`, and `LittC2SE` are 100% COPD, while 100% of Healthy and URTI recordings come from `Meditron`. Adding 44 KAUH patients without normalization caused the 2D CNN to collapse on BRACETS (predicting 100% Healthy). Adding **per-recording CMN** fixed the collapse (**60.2%** Thessaloniki balanced accuracy on BRACETS), confirming the failure was stethoscope channel shift.
+5. **Transfer learning (`Pretrained 2D MIL`) achieved the highest 5-fold OOF score (0.7262).** Fine-tuning ImageNet-pretrained `MobileNetV3-Small` with Gated Attention MIL on 3-channel `(Log-Mel, Δ, Δ²)` spectrograms achieved **0.7262** 5-fold OOF macro-F1 (**95.2%** accuracy), **0.5353** official test macro-F1 (**0.5358** unseen), and misclassified only **1/17 Healthy** and **0/7 URTI** recordings as COPD.
 
-## Prediction handoff
+---
 
-Each model owner exports `results/cqcc_predictions.csv` and `results/mfcc_predictions.csv` under their own workspace. The directory identifies the model and the filename identifies the representation. Each file contains one row per eligible official test recording with this header:
+## Unified comparison results
 
-```csv
-recording_name,patient_id,true_diagnosis,predicted_diagnosis
-```
-
-Use the official recording name without the file extension. Use the exact diagnosis labels `COPD`, `Healthy`, and `URTI`. Include patients 156 and 218 in the exported files so the team can calculate both test views from the same predictions.
-
-## Scoring
-
-1. Check each file against the shared test recording list. Every expected recording must appear exactly once, and its patient ID and true diagnosis must match the official metadata.
-2. Score all six files at recording level. Use the unweighted mean of the three class F1 scores (macro-F1) as the primary metric. Also report recall and the number of recordings and distinct patients for each diagnosis.
-3. Fill in both test views below from the same predictions. For the unseen-patient view, exclude IDs 156 and 218. Each recall cell gives correct recordings divided by recordings of that diagnosis.
+The official view covers **373 recordings from 45 patients** (`349 COPD`, `17 Healthy`, `7 URTI`), and the unseen-patient view covers **361 recordings from 43 patients** (excluding overlapping training patients `156` and `218`).
 
 | Model | Features and training | Official macro-F1 | Official recall (COPD, Healthy, URTI) | Unseen macro-F1 | Unseen recall (COPD, Healthy, URTI) |
 |---|---|---:|---|---:|---|
+| Baseline | Always predict COPD | 0.3223 | 349/349, 0/17, 0/7 | 0.3219 | 337/337, 0/17, 0/7 |
 | Random Forest | CQCC, baseline (unweighted) | 0.3231 | 349/349, 0/17, 0/7 | 0.3228 | 337/337, 0/17, 0/7 |
 | Random Forest | CQCC, patient-weighted 5-fold CV | **0.4435** | 349/349, 1/17, 1/7 | **0.4432** | 337/337, 1/17, 1/7 |
 | Random Forest | MFCC, baseline (unweighted) | 0.3223 | 349/349, 0/17, 0/7 | 0.3219 | 337/337, 0/17, 0/7 |
 | Random Forest | MFCC, patient-weighted 5-fold CV | 0.3231 | 349/349, 0/17, 0/7 | 0.3228 | 337/337, 0/17, 0/7 |
 | 1D CNN | CQCC, square-root sampling | 0.5222 | 340/349, 7/17, 1/7 | 0.5275 | 330/337, 7/17, 1/7 |
-| 1D CNN | MFCC, square-root sampling | 0.5463 | 336/349, 8/17, 2/7 | 0.5459 | 324/337, 8/17, 2/7 |
-| 2D CNN | CQCC, equal sampling | 0.2922 | 288/349, 0/17, 0/7 | 0.2919 | 278/337, 0/17, 0/7 |
+| 1D CNN | MFCC, square-root sampling | **0.5463** | 336/349, 8/17, 2/7 | **0.5459** | 324/337, 8/17, 2/7 |
+| 2D CNN | CQCC, equal sampling (`v1`) | 0.2922 | 288/349, 0/17, 0/7 | 0.2919 | 278/337, 0/17, 0/7 |
 | 2D CNN | CQCC, square-root sampling (`v1`) | 0.5004 | 287/349, 8/17, 2/7 | 0.5007 | 277/337, 8/17, 2/7 |
 | 2D CNN | CQCC, `v2` (CoordConv + stats pool + SpecAugment) | **0.5934** | 347/349, 10/17, 1/7 | **0.5933** | 335/337, 10/17, 1/7 |
 | 2D CNN | CQCC, 5-fold `v2` ensemble (raw) | 0.5202 | 342/349, 9/17, 0/7 | 0.5200 | 330/337, 9/17, 0/7 |
-| 2D CNN | MFCC, equal sampling | 0.4111 | 274/349, 7/17, 1/7 | 0.4142 | 265/337, 7/17, 1/7 |
+| 2D CNN | MFCC, equal sampling (`v1`) | 0.4111 | 274/349, 7/17, 1/7 | 0.4142 | 265/337, 7/17, 1/7 |
 | 2D CNN | MFCC, square-root sampling (`v1`) | 0.5186 | 324/349, 7/17, 2/7 | 0.5194 | 313/337, 7/17, 2/7 |
 | 2D CNN | MFCC, `v2` (CoordConv + stats pool + SpecAugment) | 0.5310 | 337/349, 8/17, 1/7 | 0.5306 | 325/337, 8/17, 1/7 |
 | 2D CNN | MFCC, 5-fold `v2` ensemble (raw) | **0.5887** | 334/349, 7/17, 4/7 | **0.5883** | 322/337, 7/17, 4/7 |
-| Pretrained 2D MIL | Log-Mel + $\Delta$ + $\Delta^2$, MobileNetV3-Small 5-fold | 0.5353 | 315/349, 10/17, 2/7 | 0.5358 | 304/337, 10/17, 2/7 |
+| Pretrained 2D MIL | Log-Mel + $\Delta$ + $\Delta^2$, MobileNetV3-Small 5-fold | **0.5353** *(OOF 0.7262)* | 315/349, 10/17, 2/7 | **0.5358** | 304/337, 10/17, 2/7 |
 
-The official view covers 373 recordings from 45 patients, and the unseen view covers 361 recordings from 43 patients. Use the two equal-sampling 2D CNN rows to discuss feature choice, and the two MFCC rows to discuss sampling. [CQCC metrics](../experiments/cnn_2d/results/cqcc_metrics.json) · [Original MFCC metrics](../experiments/cnn_2d/results/mfcc_equal/mfcc_metrics.json) · [Updated MFCC metrics](../experiments/cnn_2d/results/mfcc_metrics.json)
+---
 
 ## Comparison figures
 
-Run `python comparison/plot_comparison.py` from the repository root to regenerate these charts (both `.svg` and `.png` are saved under `comparison/figures/`).
+Run `python comparison/plot_comparison.py` from the repository root to regenerate all comparison charts (both `.png` and `.svg` are saved in `comparison/figures/`).
 
-![Cross-model macro-F1 comparison](figures/all_models_macro_f1.svg)
+### Cross-model macro-F1
+![Cross-model macro-F1 comparison](figures/all_models_macro_f1.png)
 
-![Per-class recall and macro-F1 heatmap across all models](figures/all_models_recall_heatmap.svg)
+### Per-class recall & macro-F1 heatmap
+![Per-class recall and macro-F1 heatmap across all models](figures/all_models_recall_heatmap.png)
 
-![Dataset class imbalance and stethoscope device confounding](figures/dataset_overview.svg)
+### Dataset class imbalance & stethoscope confounding
+![Dataset class imbalance and stethoscope device confounding](figures/dataset_overview.png)
+
+---
+
+## Per-experiment results & figures
+
+- **Person 1 · Random Forest** — [README](../experiments/random_forest/README.md) · [Metrics (CQCC)](../experiments/random_forest/results/cqcc_metrics.json) · [Metrics (MFCC)](../experiments/random_forest/results/mfcc_metrics.json)
+  - Figures: [macro_f1.png](../experiments/random_forest/results/figures/macro_f1.png) · [diagnosis_recall.png](../experiments/random_forest/results/figures/diagnosis_recall.png) · [confusion_matrices.png](../experiments/random_forest/results/figures/confusion_matrices.png)
+- **Person 2 · 1D CNN** — [README](../experiments/cnn_1d/README.md) · [Metrics (CQCC)](../experiments/cnn_1d/results/cqcc_metrics.json) · [Metrics (MFCC)](../experiments/cnn_1d/results/mfcc_metrics.json)
+  - Figures: [macro_f1.png](../experiments/cnn_1d/results/figures/macro_f1.png) · [diagnosis_recall.png](../experiments/cnn_1d/results/figures/diagnosis_recall.png) · [validation_curves.png](../experiments/cnn_1d/results/figures/validation_curves.png) · [timing_control.png](../experiments/cnn_1d/results/figures/timing_control.png) · [confusion_matrices.png](../experiments/cnn_1d/results/figures/confusion_matrices.png)
+- **Person 3 · 2D CNN** — [README](../experiments/cnn_2d/README.md) · [CQCC v2](../experiments/cnn_2d/results/v2/cqcc_metrics.json) · [MFCC 5-fold](../experiments/cnn_2d/results/ensemble/mfcc_metrics.json)
+  - Figures: [stage_progression.png](../experiments/cnn_2d/results/figures/stage_progression.png) · [confusion_matrices.png](../experiments/cnn_2d/results/figures/confusion_matrices.png) · [bracets_recall.png](../experiments/cnn_2d/results/figures/bracets_recall.png) · [macro_f1.png](../experiments/cnn_2d/results/figures/macro_f1.png) · [validation.png](../experiments/cnn_2d/results/figures/validation.png)
+- **Follow-up · Pretrained 2D MIL (`MobileNetV3-Small`)** — [README](../experiments/pretrained_2d/README.md) · [Metrics](../experiments/pretrained_2d/results/logmel_delta_metrics.json)
+  - Figures: [macro_f1.png](../experiments/pretrained_2d/results/figures/macro_f1.png) · [recall_and_cm.png](../experiments/pretrained_2d/results/figures/recall_and_cm.png) · [cv_folds.png](../experiments/pretrained_2d/results/figures/cv_folds.png)
+
+---
+
+## Prediction handoff format
+
+Each model exports one row per eligible official test recording (`373` rows, including patients `156` and `218`) with exact diagnosis labels `COPD`, `Healthy`, and `URTI`:
+
+```csv
+recording_name,patient_id,true_diagnosis,predicted_diagnosis
+```
