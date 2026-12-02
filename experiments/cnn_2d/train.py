@@ -16,7 +16,7 @@ from model import RecordingCNN, collate, feature_stats, windows
 
 RESULTS = HERE / "results"
 BATCH_SIZE = 12
-RUNS = ("cqcc", "mfcc", "mfcc_equal")
+RUNS = ("cqcc", "mfcc", "mfcc_equal", "mfcc_kauh")
 
 
 def run_settings(run):
@@ -25,6 +25,8 @@ def run_settings(run):
         return "mfcc", 1.0, RESULTS / "mfcc_equal"
     if run == "mfcc":
         return "mfcc", 0.5, RESULTS
+    if run == "mfcc_kauh":
+        return "mfcc", 0.5, RESULTS / "mfcc_kauh"
     if run == "cqcc":
         return "cqcc", 1.0, RESULTS
     raise ValueError(f"Unknown run: {run}")
@@ -33,7 +35,8 @@ def run_settings(run):
 def read_matrices(rows, feature):
     matrices = []
     for row in rows:
-        with np.load(CACHE / (row["recording_name"] + ".npz")) as data:
+        cache = CACHE / "external" if row.get("source") in ("KAUH", "BRACETS") else CACHE
+        with np.load(cache / (row["recording_name"] + ".npz")) as data:
             matrices.append(data[feature])
     return matrices
 
@@ -82,7 +85,11 @@ def train(run):
     torch.manual_seed(SEED)
     torch.set_num_threads(3)
     torch.use_deterministic_algorithms(True)
-    rows = read_manifest()
+    if run == "mfcc_kauh":
+        from external_data import combined_rows
+        rows = combined_rows()
+    else:
+        rows = read_manifest()
     training = [r for r in rows if r["partition"] == "train"]
     validation = [r for r in rows if r["partition"] == "validation"]
     matrices = read_matrices(training, feature)

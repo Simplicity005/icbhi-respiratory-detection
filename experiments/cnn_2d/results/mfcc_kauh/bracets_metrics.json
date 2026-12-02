@@ -1,0 +1,152 @@
+{
+  "mfcc": {
+    "overall": {
+      "classes": {
+        "COPD": {
+          "recordings": 384,
+          "patients": 32,
+          "predicted_counts": {
+            "COPD": 314,
+            "Healthy": 0,
+            "URTI": 70
+          },
+          "recall": 0.8177083333333334,
+          "patient_weighted_recall": 0.8197916666666667
+        },
+        "Healthy": {
+          "recordings": 176,
+          "patients": 8,
+          "predicted_counts": {
+            "COPD": 159,
+            "Healthy": 1,
+            "URTI": 16
+          },
+          "recall": 0.005681818181818182,
+          "patient_weighted_recall": 0.006944444444444444
+        }
+      },
+      "balanced_accuracy": 0.4116950757575758,
+      "patient_weighted_balanced_accuracy": 0.41336805555555556
+    },
+    "by_site": {
+      "Aveiro": {
+        "classes": {
+          "COPD": {
+            "recordings": 252,
+            "patients": 26,
+            "predicted_counts": {
+              "COPD": 204,
+              "Healthy": 0,
+              "URTI": 48
+            },
+            "recall": 0.8095238095238095,
+            "patient_weighted_recall": 0.8153846153846154
+          }
+        }
+      },
+      "Thessaloniki": {
+        "classes": {
+          "COPD": {
+            "recordings": 132,
+            "patients": 6,
+            "predicted_counts": {
+              "COPD": 110,
+              "Healthy": 0,
+              "URTI": 22
+            },
+            "recall": 0.8333333333333334,
+            "patient_weighted_recall": 0.8388888888888889
+          },
+          "Healthy": {
+            "recordings": 176,
+            "patients": 8,
+            "predicted_counts": {
+              "COPD": 159,
+              "Healthy": 1,
+              "URTI": 16
+            },
+            "recall": 0.005681818181818182,
+            "patient_weighted_recall": 0.006944444444444444
+          }
+        },
+        "balanced_accuracy": 0.4195075757575758,
+        "patient_weighted_balanced_accuracy": 0.42291666666666666
+      }
+    }
+  },
+  "mfcc_kauh": {
+    "overall": {
+      "classes": {
+        "COPD": {
+          "recordings": 384,
+          "patients": 32,
+          "predicted_counts": {
+            "COPD": 0,
+            "Healthy": 384,
+            "URTI": 0
+          },
+          "recall": 0,
+          "patient_weighted_recall": 0
+        },
+        "Healthy": {
+          "recordings": 176,
+          "patients": 8,
+          "predicted_counts": {
+            "COPD": 0,
+            "Healthy": 176,
+            "URTI": 0
+          },
+          "recall": 1,
+          "patient_weighted_recall": 1
+        }
+      },
+      "balanced_accuracy": 0.5,
+      "patient_weighted_balanced_accuracy": 0.5
+    },
+    "by_site": {
+      "Aveiro": {
+        "classes": {
+          "COPD": {
+            "recordings": 252,
+            "patients": 26,
+            "predicted_counts": {
+              "COPD": 0,
+              "Healthy": 252,
+              "URTI": 0
+            },
+            "recall": 0,
+            "patient_weighted_recall": 0
+          }
+        }
+      },
+      "Thessaloniki": {
+        "classes": {
+          "COPD": {
+            "recordings": 132,
+            "patients": 6,
+            "predicted_counts": {
+              "COPD": 0,
+              "Healthy": 132,
+              "URTI": 0
+            },
+            "recall": 0,
+            "patient_weighted_recall": 0
+          },
+          "Healthy": {
+            "recordings": 176,
+            "patients": 8,
+            "predicted_counts": {
+              "COPD": 0,
+              "Healthy": 176,
+              "URTI": 0
+            },
+            "recall": 1,
+            "patient_weighted_recall": 1
+          }
+        },
+        "balanced_accuracy": 0.5,
+        "patient_weighted_balanced_accuracy": 0.5
+      }
+    }
+  }
+}
