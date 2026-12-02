@@ -152,3 +152,48 @@ python audit_trials.py
 - **Training.** Use CPU PyTorch, seed 42, and batches of 12 recordings. Sample 341 recordings with replacement per epoch. A recording's weight is proportional to `1 / (patient_recordings × class_patients^exponent)`, counting only the fitting partition. The exponent is 1 for CQCC and original MFCC, and 0.5 for updated MFCC. Optimize cross-entropy using AdamW (learning rate and weight decay both 0.001). Keep the first checkpoint with the highest validation macro-F1. Stop after six epochs without improvement or 25 epochs total. Evaluate the selected checkpoint directly.
 
 The [shared comparison](../../comparison/README.md) uses one prediction per recording. The unseen-patient view removes the 12 test recordings from patients 156 and 218 who also appear in training.
+
+## Staged 2D CNN improvements (v2, CMN, 5-fold ensemble, and log-mel ablation)
+
+Each stage was evaluated and committed as its own checkpoint while preserving earlier baselines (`results/cqcc_equal/`, `results/mfcc_equal/`):
+
+| Stage | Run / Variant | Official macro-F1 | Unseen macro-F1 | Official correct (COPD / Healthy / URTI) | Key takeaway |
+|---|---|---:|---:|---|---|
+| Stage 1 | `cqcc` (`v1`, square-root sampling) | 0.5004 | 0.5007 | 287/349 · 8/17 · 2/7 | Fair sampling lifted CQCC from 0.2922 (+0.2082). |
+| Stage 2 | `cqcc_v2` (CoordConv + stats pool + SpecAugment) | **0.5934** | **0.5933** | 347/349 · 10/17 · 1/7 | 96.0% accuracy; beats 1D CNN CQCC (0.5222). |
+| Stage 2 | `mfcc_v2` (CoordConv + stats pool + SpecAugment) | 0.5310 | 0.5306 | 337/349 · 8/17 · 1/7 | +0.0124 over `v1` MFCC (0.5186). |
+| Stage 3 | `cqcc_cmn` / `mfcc_cmn` (per-recording CMN) | 0.4429 / 0.4553 | 0.4421 / 0.4549 | 339/349 · 7/17 · 0/7 (MFCC) | Lower in-domain ICBHI F1, but fixes cross-device collapse (see below). |
+| Stage 3 | `mfcc_kauh_cmn` (ICBHI + KAUH with CMN) | 0.4254 | 0.4255 | — | Up from 0.3572 on ICBHI; **60.2%** Thessaloniki balanced acc on BRACETS (no longer predicts 100% Healthy). |
+| Stage 4 | `cqcc` 5-fold `v2` ensemble (raw / calibrated) | 0.5202 / 0.5202 | 0.5200 / 0.5200 | 342/349 · 9/17 · 0/7 | OOF macro-F1 0.6874. |
+| Stage 4 | `mfcc` 5-fold `v2` ensemble (raw) | **0.5887** | **0.5883** | 334/349 · 7/17 · 4/7 | OOF macro-F1 0.7122; doubles URTI recall to 4/7 and beats 1D CNN MFCC (0.5463). |
+| Stage 5 | `logmel_v1` / `logmel_v2` (40-band pre-DCT) | 0.3434 / 0.4988 | 0.3457 / 0.5034 | 322/349 · 11/17 · 1/7 (`v2`) | Highest single-model Healthy recall (11/17), while DCT cepstra regularize better on 49 patients. |
+
+### Reproduce the staged improvements
+
+```powershell
+# Stage 1 (fair square-root CQCC baseline)
+.\.venv\Scripts\python train.py cqcc
+.\.venv\Scripts\python evaluate.py cqcc
+
+# Stage 2 (v2 architecture + augmentation + cosine LR)
+.\.venv\Scripts\python train.py cqcc_v2
+.\.venv\Scripts\python evaluate.py cqcc_v2
+.\.venv\Scripts\python train.py mfcc_v2
+.\.venv\Scripts\python evaluate.py mfcc_v2
+
+# Stage 3 (per-recording CMN on ICBHI and KAUH -> BRACETS)
+.\.venv\Scripts\python train.py cqcc_cmn
+.\.venv\Scripts\python evaluate.py cqcc_cmn
+.\.venv\Scripts\python train.py mfcc_cmn
+.\.venv\Scripts\python evaluate.py mfcc_cmn
+.\.venv\Scripts\python train.py mfcc_kauh_cmn
+.\.venv\Scripts\python evaluate.py mfcc_kauh_cmn
+.\.venv\Scripts\python external_evaluate.py --cmn
+
+# Stage 4 (5-fold patient-stratified CV ensemble over all 61 training patients)
+.\.venv\Scripts\python train_ensemble.py cqcc
+.\.venv\Scripts\python train_ensemble.py mfcc
+
+# Stage 5 (pre-DCT 40-band log-mel spectrogram ablation)
+.\.venv\Scripts\python logmel_ablation.py
+```
