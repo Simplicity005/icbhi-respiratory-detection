@@ -1,0 +1,200 @@
+{
+  "members": [
+    "cqcc_5fold",
+    "mfcc_5fold",
+    "pretrained_mil_v2",
+    "ast_audioset_mil"
+  ],
+  "equal_fusion": {
+    "oof_macro_f1": 0.7484294872522899,
+    "official_test": {
+      "recordings": 373,
+      "patients": 45,
+      "macro_f1": 0.527951808549707,
+      "accuracy": 0.9490616621983914,
+      "classes": {
+        "COPD": {
+          "recall": 0.9914040114613181,
+          "recordings": 349,
+          "patients": 27
+        },
+        "Healthy": {
+          "recall": 0.4117647058823529,
+          "recordings": 17,
+          "patients": 14
+        },
+        "URTI": {
+          "recall": 0.14285714285714285,
+          "recordings": 7,
+          "patients": 4
+        }
+      },
+      "confusion_matrix_labels": [
+        "COPD",
+        "Healthy",
+        "URTI"
+      ],
+      "confusion_matrix_true_by_predicted": [
+        [
+          346,
+          0,
+          3
+        ],
+        [
+          3,
+          7,
+          7
+        ],
+        [
+          1,
+          5,
+          1
+        ]
+      ]
+    },
+    "unseen_patients": {
+      "recordings": 361,
+      "patients": 43,
+      "macro_f1": 0.5278331204767986,
+      "accuracy": 0.9473684210526315,
+      "classes": {
+        "COPD": {
+          "recall": 0.9910979228486647,
+          "recordings": 337,
+          "patients": 25
+        },
+        "Healthy": {
+          "recall": 0.4117647058823529,
+          "recordings": 17,
+          "patients": 14
+        },
+        "URTI": {
+          "recall": 0.14285714285714285,
+          "recordings": 7,
+          "patients": 4
+        }
+      },
+      "confusion_matrix_labels": [
+        "COPD",
+        "Healthy",
+        "URTI"
+      ],
+      "confusion_matrix_true_by_predicted": [
+        [
+          334,
+          0,
+          3
+        ],
+        [
+          3,
+          7,
+          7
+        ],
+        [
+          1,
+          5,
+          1
+        ]
+      ]
+    }
+  },
+  "oof_weighted_fusion": {
+    "weights": {
+      "cqcc_5fold": 0.1,
+      "mfcc_5fold": 0.4,
+      "pretrained_mil_v2": 0.0,
+      "ast_audioset_mil": 0.5
+    },
+    "oof_macro_f1": 0.8147954155050549,
+    "official_test": {
+      "recordings": 373,
+      "patients": 45,
+      "macro_f1": 0.5985645941215895,
+      "accuracy": 0.9571045576407506,
+      "classes": {
+        "COPD": {
+          "recall": 0.9914040114613181,
+          "recordings": 349,
+          "patients": 27
+        },
+        "Healthy": {
+          "recall": 0.5294117647058824,
+          "recordings": 17,
+          "patients": 14
+        },
+        "URTI": {
+          "recall": 0.2857142857142857,
+          "recordings": 7,
+          "patients": 4
+        }
+      },
+      "confusion_matrix_labels": [
+        "COPD",
+        "Healthy",
+        "URTI"
+      ],
+      "confusion_matrix_true_by_predicted": [
+        [
+          346,
+          0,
+          3
+        ],
+        [
+          2,
+          9,
+          6
+        ],
+        [
+          0,
+          5,
+          2
+        ]
+      ]
+    },
+    "unseen_patients": {
+      "recordings": 361,
+      "patients": 43,
+      "macro_f1": 0.598479321002448,
+      "accuracy": 0.9556786703601108,
+      "classes": {
+        "COPD": {
+          "recall": 0.9910979228486647,
+          "recordings": 337,
+          "patients": 25
+        },
+        "Healthy": {
+          "recall": 0.5294117647058824,
+          "recordings": 17,
+          "patients": 14
+        },
+        "URTI": {
+          "recall": 0.2857142857142857,
+          "recordings": 7,
+          "patients": 4
+        }
+      },
+      "confusion_matrix_labels": [
+        "COPD",
+        "Healthy",
+        "URTI"
+      ],
+      "confusion_matrix_true_by_predicted": [
+        [
+          334,
+          0,
+          3
+        ],
+        [
+          2,
+          9,
+          6
+        ],
+        [
+          0,
+          5,
+          2
+        ]
+      ]
+    }
+  }
+}
