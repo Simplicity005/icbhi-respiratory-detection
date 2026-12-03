@@ -6,3 +6,4 @@ scipy==1.15.3
 scikit-learn==1.6.1
 soundfile==0.13.1
 soxr==1.2.0
+matplotlib>=3.8

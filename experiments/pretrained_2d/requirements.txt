@@ -1,7 +1,11 @@
-torch>=2.5
-torchvision>=0.20
+# Tested with CPython 3.12 on Windows (CPU).
+torch==2.5.1
+torchvision==0.20.1
+transformers==4.49.0
 pillow>=10.0
 librosa>=0.10
+soundfile>=0.12
+soxr>=0.3
 numpy>=1.26
 scikit-learn>=1.5
 matplotlib>=3.8
