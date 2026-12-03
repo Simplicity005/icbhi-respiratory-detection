@@ -11,7 +11,8 @@ The project compares three models with two audio representations each: constant-
 | Person 1 | [Random Forest](experiments/random_forest/README.md) | Train one forest on summarized CQCCs and one on summarized MFCCs. |
 | Person 2 | [1D CNN](experiments/cnn_1d/README.md) | Train a temporal CNN on CQCC sequences, then on MFCC sequences. |
 | Person 3 | [2D CNN](experiments/cnn_2d/README.md) | Train a 2D CNN on CQCC matrices, then on MFCC matrices. |
-| All three | [Final comparison](comparison/README.md) | Check that the six runs cover the same test recordings, score them, and interpret the results together. |
+| Follow-up | [Pretrained 2D MIL & AST](experiments/pretrained_2d/README.md) | Transfer learning (`MobileNetV3-Small`, AudioSet `AST`) and OOF-weighted multi-representation fusion. |
+| All three | [Final comparison](comparison/README.md) | Check that all runs cover the same test recordings, score them, and interpret the results together. |
 
 Keep model-specific code, notebooks, run settings, and predictions in the owner's directory. Use the shared data in place.
 
@@ -19,14 +20,14 @@ Keep model-specific code, notebooks, run settings, and predictions in the owner'
 
 We began by labeling individual breaths as normal, crackle, wheeze, or both. A patient with COPD can have a normal-sounding breath, so the team changed the target to the patient's recorded diagnosis and the unit of prediction to a whole recording.
 
-The three models ask what information the recording needs to retain. The Random Forest summarizes each coefficient over time, the 1D CNN keeps the sequence, and the 2D CNN learns patterns across time and neighboring coefficients. The forest and 1D CNN READMEs lay out the experiments their owners will use to answer those questions. The 2D CNN has completed both feature runs and a follow-up on class imbalance. Changing how often each diagnosis appeared during MFCC training raised official-test macro-F1 from 0.4111 to 0.5186. [Team comparison and milestones](comparison/README.md)
+The three core models ask what information the recording needs to retain. The **Random Forest** summarizes each coefficient over time (reaching **0.4435** official macro-F1 on patient-weighted CQCC), the **1D CNN** keeps the frame sequence (**0.5222** CQCC, **0.5463** MFCC), and the **2D CNN** learns time-coefficient patterns (**0.5934** CQCC `v2`, **0.5887** MFCC 5-fold ensemble). A follow-up **transfer-learning & fusion** study using AudioSet-pretrained **AST** reached **0.5951** standalone (**0.8002** 5-fold OOF) and **0.5986** official macro-F1 (**0.8148** OOF) via strictly OOF-weighted fusion. [Final model comparison & charts](comparison/README.md)
 
 ## Shared experiment protocol
 
 1. **Build one recording list together.** Join the [official split](data/metadata/ICBHI_challenge_train_test.txt) to the [patient diagnoses](data/metadata/ICBHI_Challenge_diagnosis.txt) using the patient ID at the start of the filename. Keep the three labels above. Use the official recording name as the common ID. The local file `226_1b1_Pl_sc_LittC2SE` corresponds to the official training entry `226_1b1_Pl_sc_Meditron`.
 2. **Agree on the inputs before training.** Use the same audio preprocessing and the same CQCC and MFCC extraction settings across model directories for a given representation. Record the sample rate, window or hop settings, coefficient counts, and any segmentation choices. Each model starts from the same frame-level features. The forest summarizes them and the CNNs retain their sequence.
 3. **Select models using training data.** Agree on one validation partition within the official training set, grouped by patient, and use it for all six runs. Fit any learned preprocessing on the training portion of each fit. Use validation results to choose settings and reserve the official test recordings for final scoring.
-4. **Predict once per recording.** If the model uses windows or breath cycles, combine their outputs within that recording before scoring. Export one prediction per test recording for each feature type using the [shared handoff format](comparison/README.md#prediction-handoff).
+4. **Predict once per recording.** If the model uses windows or breath cycles, combine their outputs within that recording before scoring. Export one prediction per test recording for each feature type using the [shared handoff format](comparison/README.md#prediction-handoff-format).
 5. **Report both test views.** Score the official test set, then score the same predictions with patient IDs `156` and `218` excluded. Both IDs also appear in official training. The second view measures performance on unseen patients. Report macro-F1 and recall for each diagnosis, with recording and patient counts.
 
 ## Project data
