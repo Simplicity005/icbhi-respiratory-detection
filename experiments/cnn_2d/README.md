@@ -77,7 +77,9 @@ curl.exe -fL --retry 3 "$publicFiles/f43c7snks5/files/52fe6b8b-35e6-4b0a-856f-84
 
 The preparation script extracts the selected WAVs and caches both MFCC and CQCC matrices. The external comparison reads the saved ICBHI-only checkpoint and the separately trained KAUH checkpoint. To verify the rebuilt cohort against the committed manifest, run `git diff --exit-code -- ../../data/metadata/icbhi_kauh_bracets.csv`.
 
-## Results
+## Initial `v1` baseline results
+
+> **Note:** This section records the initial `v1` baseline runs (equal-sampling CQCC vs. original/updated MFCC). See [Staged 2D CNN improvements](#staged-2d-cnn-improvements-v2-cmn-5-fold-ensemble-and-log-mel-ablation) below for the fair square-root CQCC (`0.5004`), upgraded `v2` CQCC (`0.5934`), and 5-fold `v2` MFCC ensemble (`0.5887`).
 
 ![Macro-F1 on official and unseen-patient recordings for CQCC, MFCC, and an always-COPD baseline.](results/figures/macro_f1.svg)
 

@@ -28,7 +28,7 @@ Test whether a temporal 1D CNN can use the ordering of acoustic frames within a 
 | **1D CNN (MFCC)** | 12 | 0.4494 | **0.5463** | 336/349 · 8/17 · 2/7 | **0.5459** | 324/337 · 8/17 · 2/7 |
 
 - **MFCC outperforms CQCC** on both test views (`0.5463` vs `0.5222`), driven by higher Healthy (`8/17` vs `7/17`) and URTI (`2/7` vs `1/7`) recall.
-- Both 1D CNN runs outperform the 2D CNN baselines (`0.2922` CQCC, `0.5186` updated MFCC) on official-test macro-F1.
+- Both 1D CNN runs outperform the initial `v1` 2D CNN baselines (`0.2922` equal-sampling CQCC, `0.5004` square-root CQCC, `0.5186` updated MFCC) on official-test macro-F1.
 
 ### 2. Shuffled-Frame Timing Control
 
