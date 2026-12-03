@@ -69,9 +69,12 @@ and population standard deviation of each coefficient across the full recording
 give 40 inputs per forest. Patient IDs, filenames, and diagnosis labels are
 excluded from the inputs.
 
-Both feature types use 300 trees and seed 42. The validation comparison uses 341
-training recordings and 137 validation recordings with disjoint patients. The
-higher validation macro-F1 determines whether to use class weighting for each
-representation, with ties going to the unweighted baseline. The selected forest
-is refit on all 478 official training recordings before scoring. The script
-writes the predictions and metrics for both test views under `results/`.
+Both feature types use 300 trees and seed 42, reusing cached `.npz` feature
+matrices when available (or extracting from WAVs as fallback). Model settings
+(unweighted, balanced, and patient-weighted `exponent` ∈ {0.5, 1.0} with
+`min_samples_leaf` / `max_depth` regularization) are selected by **5-fold
+patient-stratified CV** over all 478 official training recordings (61 patients).
+The highest OOF macro-F1 configuration (`patient_equal_leaf2`) is refit on all
+478 official training recordings before scoring. The script writes predictions
+and metrics for both test views under `results/`, with the original unweighted
+baseline preserved in `results/baseline/`.
